@@ -1,0 +1,159 @@
+import { useState } from 'react'
+import { formatDuration, formatSets, goalHint } from '../domain/format'
+import { nextGoal } from '../domain/progression'
+import type { ExerciseConfig, ExerciseLog } from '../domain/types'
+import { Stepper } from '../ui/Stepper'
+import { newSetLike, type DraftExercise, type DraftSet } from './draft'
+import styles from './ExerciseCard.module.css'
+
+interface Props {
+  exercise: DraftExercise
+  config: ExerciseConfig
+  last: ExerciseLog | null
+  onChange: (exercise: DraftExercise) => void
+  onRemove: () => void
+}
+
+const parseDuration = (text: string) => {
+  const parts = text.split(':').map((p) => Number.parseInt(p, 10))
+  if (parts.some((p) => !Number.isFinite(p))) return null
+  return parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0]
+}
+const formatTime = (n: number | null) => (n ? formatDuration(n) : '')
+
+export function ExerciseCard({ exercise, config, last, onChange, onRemove }: Props) {
+  const [showNotes, setShowNotes] = useState(exercise.notes !== '')
+  const goal = nextGoal(config, last)
+  const doneCount = exercise.sets.filter((s) => s.done).length
+  const timed = config.unit === 'sec'
+  const weightStep = config.increment > 0 && config.progression === 'weight' ? config.increment : config.unit === 'kg' ? 2.5 : 5
+
+  const setSet = (id: string, patch: Partial<DraftSet>) =>
+    onChange({ ...exercise, sets: exercise.sets.map((s) => (s.id === id ? { ...s, ...patch } : s)) })
+
+  const toggleDone = (set: DraftSet) => {
+    const hasValue = set.reps !== null || set.weight !== null || set.durationSec !== null
+    if (!set.done && !hasValue) return
+    setSet(set.id, { done: !set.done })
+  }
+
+  const goalText = timed
+    ? formatDuration(goal.durationSec)
+    : [
+        goal.weight !== null ? `${config.unit === 'bw' ? '+' : ''}${goal.weight}` : config.unit === 'bw' ? 'BW' : null,
+        goal.reps !== null ? `${goal.reps} reps` : null,
+      ]
+        .filter(Boolean)
+        .join(' × ')
+
+  return (
+    <article className={`${styles.card} ${doneCount === exercise.sets.length && doneCount > 0 ? styles.complete : ''}`}>
+      <header className={styles.head}>
+        <div className={styles.titleRow}>
+          <h2 className={styles.name}>{config.name}</h2>
+          <span className={styles.count}>
+            {doneCount}/{exercise.sets.length}
+          </span>
+        </div>
+        <div className={styles.meta}>
+          {goalText && (
+            <span className={`${styles.goal} ${goal.status === 'advance' ? styles.up : ''}`}>
+              {goalHint(goal)}: {goalText}
+            </span>
+          )}
+          {last && <span className={styles.last}>Last {formatSets(config, last.sets)}</span>}
+        </div>
+      </header>
+
+      <div className={`${styles.columns} ${timed ? styles.timed : ''}`} aria-hidden="true">
+        <span />
+        <span>{timed ? 'Time' : config.unit === 'bw' ? '+ lbs' : config.unit}</span>
+        {!timed && <span>{config.unit === 'laps' ? 'Laps' : 'Reps'}</span>}
+        <span />
+      </div>
+
+      <ol className={styles.sets}>
+        {exercise.sets.map((set, i) => (
+          <li key={set.id} className={`${styles.set} ${timed ? styles.timed : ''} ${set.done ? styles.done : ''}`}>
+            <span className={styles.setNo}>{i + 1}</span>
+            {timed ? (
+              <Stepper
+                label={`Set ${i + 1} time`}
+                value={set.durationSec}
+                step={5}
+                muted={!set.done}
+                placeholder="m:ss"
+                format={formatTime}
+                parse={parseDuration}
+                onChange={(durationSec) => setSet(set.id, { durationSec })}
+              />
+            ) : (
+              <>
+                <Stepper
+                  label={`Set ${i + 1} weight`}
+                  value={set.weight}
+                  step={weightStep}
+                  muted={!set.done}
+                  placeholder={config.unit === 'bw' ? 'BW' : '—'}
+                  onChange={(weight) => setSet(set.id, { weight })}
+                />
+                <Stepper
+                  label={`Set ${i + 1} reps`}
+                  value={set.reps}
+                  step={1}
+                  muted={!set.done}
+                  onChange={(reps) => setSet(set.id, { reps })}
+                />
+              </>
+            )}
+            <button
+              type="button"
+              className={styles.check}
+              aria-pressed={set.done}
+              aria-label={set.done ? `Undo set ${i + 1}` : `Complete set ${i + 1}`}
+              onClick={() => toggleDone(set)}
+            >
+              ✓
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {showNotes && (
+        <textarea
+          className={styles.notes}
+          placeholder="Notes for this exercise…"
+          rows={2}
+          value={exercise.notes}
+          onChange={(e) => onChange({ ...exercise, notes: e.target.value })}
+        />
+      )}
+
+      <footer className={styles.actions}>
+        <button
+          type="button"
+          onClick={() => onChange({ ...exercise, sets: [...exercise.sets, newSetLike(exercise.sets.at(-1))] })}
+        >
+          + Set
+        </button>
+        <button
+          type="button"
+          disabled={exercise.sets.length <= 1}
+          onClick={() => onChange({ ...exercise, sets: exercise.sets.slice(0, -1) })}
+        >
+          − Set
+        </button>
+        <button type="button" onClick={() => setShowNotes((v) => !v)}>
+          Notes
+        </button>
+        <button
+          type="button"
+          className={styles.remove}
+          onClick={() => (doneCount === 0 || confirm(`Remove ${config.name} and its logged sets?`)) && onRemove()}
+        >
+          Remove
+        </button>
+      </footer>
+    </article>
+  )
+}

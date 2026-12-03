@@ -440,7 +440,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      save_session: { Args: { payload: Json }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

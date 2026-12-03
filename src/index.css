@@ -1,4 +1,19 @@
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-condensed-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 800;
+  font-display: swap;
+  src: url('./assets/fonts/barlow-condensed-800.woff2') format('woff2');
+}
+
 :root {
+  --font-display: 'Barlow Condensed', system-ui, sans-serif;
   --bg: #0f0f13;
   --bg-raised: #181820;
   --bg-input: #21212c;

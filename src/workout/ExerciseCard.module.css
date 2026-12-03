@@ -1,0 +1,171 @@
+.card {
+  padding: 14px 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-raised);
+  transition: border-color 0.2s;
+}
+
+.complete {
+  border-color: rgb(200 241 53 / 0.45);
+}
+
+.head {
+  padding: 0 4px 10px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.count {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.complete .count {
+  color: var(--accent);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.goal {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.goal.up {
+  color: var(--accent);
+}
+
+.last {
+  color: var(--muted);
+}
+
+.columns,
+.set {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 48px;
+  gap: 6px;
+  align-items: center;
+}
+
+.columns {
+  padding: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+
+.sets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.columns.timed,
+.set.timed {
+  grid-template-columns: 18px minmax(0, 1fr) 48px;
+}
+
+.setNo {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--muted);
+  text-align: center;
+}
+
+.check {
+  height: 52px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--border);
+  font-size: 24px;
+  font-weight: 900;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+.check:active {
+  transform: scale(0.94);
+}
+
+.done .check {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.done .setNo {
+  color: var(--accent);
+}
+
+.notes {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+  resize: vertical;
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.actions button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.actions button:active {
+  background: var(--bg-input);
+}
+
+.actions button:disabled {
+  opacity: 0.35;
+}
+
+.actions .remove {
+  color: var(--danger);
+}

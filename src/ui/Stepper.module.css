@@ -1,0 +1,50 @@
+.stepper {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: stretch;
+  height: 52px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+  overflow: hidden;
+}
+
+.btn {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.btn:active {
+  background: var(--border);
+  color: var(--text);
+}
+
+.value {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.value::placeholder {
+  color: var(--border);
+}
+
+.value:focus {
+  outline: none;
+  background: rgb(200 241 53 / 0.08);
+}
+
+.muted .value {
+  color: var(--muted);
+}
