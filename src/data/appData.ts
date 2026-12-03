@@ -4,12 +4,15 @@ import { resolveExercise } from '../domain/config'
 import type { ExerciseConfig, ExerciseLog } from '../domain/types'
 
 async function fetchAppData(profileId: string) {
-  const [exercises, settings, routines, sessions, bodyWeights] = await Promise.all([
-    supabase.from('exercises').select('*').is('archived_at', null).order('name'),
+  const [profile, exercises, settings, routines, sessions, bodyWeights] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', profileId).single(),
+    supabase.from('exercises').select('*').order('name'),
     supabase.from('exercise_settings').select('*').eq('profile_id', profileId),
     supabase
       .from('routines')
-      .select('id, name, notes, rotation_position, routine_items(id, position, exercise_id, set_count, target_reps, superset_group)')
+      .select(
+        'id, name, notes, rotation_position, routine_items(id, position, exercise_id, set_count, target_reps, superset_group)',
+      )
       .eq('owner_id', profileId)
       .is('archived_at', null)
       .order('rotation_position', { nullsFirst: false })
@@ -17,8 +20,8 @@ async function fetchAppData(profileId: string) {
     supabase
       .from('sessions')
       .select(
-        'id, routine_id, performed_on, started_at, finished_at, notes, ' +
-          'session_exercises(id, position, exercise_id, superset_group, notes, ' +
+        'id, routine_id, performed_on, started_at, finished_at, notes, routine:routines(name), ' +
+          'session_exercises(id, position, exercise_id, superset_group, notes, pr_excluded_reason, ' +
           'sets(id, set_number, reps, weight, rir, duration_sec))',
       )
       .eq('profile_id', profileId)
@@ -30,9 +33,10 @@ async function fetchAppData(profileId: string) {
       .order('measured_on', { ascending: false }),
   ])
 
-  for (const r of [exercises, settings, routines, sessions, bodyWeights]) if (r.error) throw r.error
+  for (const r of [profile, exercises, settings, routines, sessions, bodyWeights]) if (r.error) throw r.error
 
   return {
+    profile: profile.data!,
     exercises: exercises.data!,
     settings: settings.data!,
     routines: routines.data!.map((r) => ({
@@ -56,12 +60,14 @@ export interface Session {
   started_at: string | null
   finished_at: string | null
   notes: string | null
+  routine: { name: string } | null
   session_exercises: {
     id: string
     position: number
     exercise_id: number
     superset_group: number | null
     notes: string | null
+    pr_excluded_reason: string | null
     sets: {
       id: string
       set_number: number
@@ -74,9 +80,14 @@ export interface Session {
 }
 
 export type AppData = Awaited<ReturnType<typeof fetchAppData>>
+
+/** Exercises that can be picked for new work (removed ones keep their history but are hidden here). */
+export function activeExercises(data: AppData) {
+  return data.exercises.filter((e) => !e.archived_at)
+}
 export type Routine = AppData['routines'][number]
 
-const cacheKey = (profileId: string) => `iron.appData.v1.${profileId}`
+const cacheKey = (profileId: string) => `iron.appData.v2.${profileId}`
 
 function readCache(profileId: string): AppData | undefined {
   try {
@@ -110,7 +121,7 @@ export function buildIndex(data: AppData) {
   const exercisesById = new Map(data.exercises.map((e) => [e.id, e]))
   const settingsById = new Map(data.settings.map((s) => [s.exercise_id, s]))
 
-  const historyByExercise = new Map<number, ExerciseLog[]>()
+  const historyByExercise = new Map<number, IndexedLog[]>()
   for (const s of data.sessions) {
     for (const se of s.session_exercises) {
       const logs = historyByExercise.get(se.exercise_id) ?? []
@@ -118,6 +129,8 @@ export function buildIndex(data: AppData) {
         exerciseId: se.exercise_id,
         performedOn: s.performed_on,
         sets: se.sets.map((x) => ({ reps: x.reps, weight: x.weight, durationSec: x.duration_sec })),
+        excludedReason: se.pr_excluded_reason,
+        sessionExerciseId: se.id,
       })
       historyByExercise.set(se.exercise_id, logs)
     }
@@ -130,7 +143,7 @@ export function buildIndex(data: AppData) {
       return e ? resolveExercise(e, settingsById.get(exerciseId), routineTargetReps) : null
     },
     /** Logs for an exercise, most recent first. */
-    history(exerciseId: number): ExerciseLog[] {
+    history(exerciseId: number): IndexedLog[] {
       return historyByExercise.get(exerciseId) ?? []
     },
     /** Most recent log strictly before `beforeDate` (so editing today's session ignores itself). */
@@ -141,3 +154,8 @@ export function buildIndex(data: AppData) {
 }
 
 export type AppIndex = ReturnType<typeof buildIndex>
+
+/** An exercise log that also knows which saved row it came from (for tagging PRs). */
+export interface IndexedLog extends ExerciseLog {
+  sessionExerciseId: string
+}

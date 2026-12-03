@@ -9,14 +9,14 @@ export interface PR {
   previous: number
 }
 
-interface Bests {
+export interface Bests {
   weight: number
   e1rm: number
   reps: number
   time: number // lowest; Infinity when unknown
 }
 
-function bestsOf(logs: ExerciseLog[]): Bests {
+export function bestsOf(logs: ExerciseLog[]): Bests {
   const b: Bests = { weight: 0, e1rm: 0, reps: 0, time: Infinity }
   for (const log of logs) {
     for (const s of log.sets) {
@@ -29,28 +29,21 @@ function bestsOf(logs: ExerciseLog[]): Bests {
   return b
 }
 
-/**
- * PRs set by `current` compared with all earlier logs of the same exercise.
- * A first-ever log is never a PR — there is nothing to beat yet.
- */
-export function detectPRs(config: ExerciseConfig, history: ExerciseLog[], current: ExerciseLog): PR[] {
-  const earlier = history.filter((h) => h.performedOn < current.performedOn)
-  if (earlier.length === 0) return []
+/** Whether a log may count toward PRs: not tagged as excluded, and on/after the PR baseline date. */
+export function countsForPRs(config: Pick<ExerciseConfig, 'prSince'>, log: ExerciseLog): boolean {
+  return !log.excludedReason && (!config.prSince || log.performedOn >= config.prSince)
+}
 
-  const before = bestsOf(earlier)
-  const now = bestsOf([current])
-  const prs: PR[] = []
-
+function compare(config: ExerciseConfig, before: Bests, now: Bests): PR[] {
   if (config.unit === 'sec') {
-    if (now.time < before.time) prs.push({ kind: 'time', value: now.time, previous: before.time })
-    return prs
+    return now.time < before.time ? [{ kind: 'time', value: now.time, previous: before.time }] : []
   }
   if (config.category === 'amrap') {
-    if (now.reps > before.reps) prs.push({ kind: 'reps', value: now.reps, previous: before.reps })
-    return prs
+    return now.reps > before.reps ? [{ kind: 'reps', value: now.reps, previous: before.reps }] : []
   }
-  if (config.category !== 'strength') return prs
+  if (config.category !== 'strength') return []
 
+  const prs: PR[] = []
   if (before.weight > 0 && now.weight > before.weight) {
     prs.push({ kind: 'weight', value: now.weight, previous: before.weight })
   }
@@ -58,4 +51,33 @@ export function detectPRs(config: ExerciseConfig, history: ExerciseLog[], curren
     prs.push({ kind: 'e1rm', value: now.e1rm, previous: before.e1rm })
   }
   return prs
+}
+
+/**
+ * PRs set by `current` compared with earlier eligible logs of the same exercise.
+ * A first eligible log is never a PR — there is nothing to beat yet.
+ */
+export function detectPRs(config: ExerciseConfig, history: ExerciseLog[], current: ExerciseLog): PR[] {
+  if (!countsForPRs(config, current)) return []
+  const earlier = history.filter((h) => h.performedOn < current.performedOn && countsForPRs(config, h))
+  if (earlier.length === 0) return []
+  return compare(config, bestsOf(earlier), bestsOf([current]))
+}
+
+export interface TimelinePoint {
+  log: ExerciseLog
+  bests: Bests
+  prs: PR[]
+  eligible: boolean
+}
+
+/** Every log of one exercise in date order, annotated with its bests and the PRs it set. */
+export function prTimeline(config: ExerciseConfig, logs: ExerciseLog[]): TimelinePoint[] {
+  const ordered = [...logs].sort((a, b) => a.performedOn.localeCompare(b.performedOn))
+  return ordered.map((log) => ({
+    log,
+    bests: bestsOf([log]),
+    prs: detectPRs(config, ordered, log),
+    eligible: countsForPRs(config, log),
+  }))
 }

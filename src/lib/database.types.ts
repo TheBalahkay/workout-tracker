@@ -45,6 +45,7 @@ export type Database = {
         Row: {
           cues: string | null
           exercise_id: number
+          pr_since: string | null
           profile_id: string
           progression: string | null
           target_reps: number | null
@@ -54,6 +55,7 @@ export type Database = {
         Insert: {
           cues?: string | null
           exercise_id: number
+          pr_since?: string | null
           profile_id: string
           progression?: string | null
           target_reps?: number | null
@@ -62,6 +64,7 @@ export type Database = {
         Update: {
           cues?: string | null
           exercise_id?: number
+          pr_since?: string | null
           profile_id?: string
           progression?: string | null
           target_reps?: number | null
@@ -295,6 +298,7 @@ export type Database = {
           id: string
           notes: string | null
           position: number
+          pr_excluded_reason: string | null
           profile_id: string
           session_id: string
           superset_group: number | null
@@ -305,6 +309,7 @@ export type Database = {
           id: string
           notes?: string | null
           position: number
+          pr_excluded_reason?: string | null
           profile_id: string
           session_id: string
           superset_group?: number | null
@@ -314,6 +319,7 @@ export type Database = {
           id?: string
           notes?: string | null
           position?: number
+          pr_excluded_reason?: string | null
           profile_id?: string
           session_id?: string
           superset_group?: number | null
@@ -440,7 +446,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      save_routine: { Args: { payload: Json }; Returns: string }
       save_session: { Args: { payload: Json }; Returns: undefined }
+      set_rotation: { Args: { routine_ids: string[] }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

@@ -72,7 +72,15 @@ on this network). The repo is already linked to the project.
 - `src/workout/` — workout draft (localStorage store, `useSyncExternalStore`), saving via the
   `save_session` RPC (atomic, idempotent by client-generated UUIDs), and an offline outbox.
   Only checked-off sets are saved.
-- `src/screens/` — top-level tab screens. `src/ui/` — shared controls (e.g. `Stepper`).
+- `src/data/insights.ts` — derived per-lift timelines, PR counts, XP/level and standards ranks
+  (shared by Progress, History and Standards). `src/data/groupData.ts` + `groupInsights.ts` — everyone's
+  data for the Group tab and copying friends' routines. `src/data/mutations.ts` — every write.
+- `src/screens/` — tab screens (`progress/`, `group/` and `more/` subfolders). Progress and Group are
+  lazy-loaded so Chart.js stays out of the logging bundle. `src/ui/` — shared controls (`Stepper`,
+  `LineChart`, `Sparkline`, `common.tsx` + `common.module.css` building blocks).
+- PR controls: `session_exercises.pr_excluded_reason` (per logged exercise) and
+  `exercise_settings.pr_since` (per lift baseline). Excluded logs never count as a PR or best.
+- Formatting: Prettier (`npm run format`), no semicolons, single quotes, 120 columns.
 - After any schema change run `npm run db:types` to regenerate `src/lib/database.types.ts`.
 - Styling: global tokens in `src/index.css`, component styles in colocated `*.module.css`.
   Mobile-first: 48px minimum tap targets, respect safe-area insets.

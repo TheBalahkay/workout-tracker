@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { nextGoal } from '../domain/progression'
 import { localDate } from '../domain/dates'
-import type { AppIndex, Routine } from '../data/appData'
+import type { AppIndex, Routine, Session } from '../data/appData'
 
 export interface DraftSet {
   id: string
@@ -18,6 +18,7 @@ export interface DraftExercise {
   supersetGroup: number | null
   targetReps: number | null
   notes: string
+  prExcludedReason: string | null
   sets: DraftSet[]
 }
 
@@ -30,6 +31,9 @@ export interface WorkoutDraft {
   startedAt: string
   bodyWeight: number | null
   exercises: DraftExercise[]
+  /** True when re-opening a saved session from History. */
+  isEdit?: boolean
+  finishedAt?: string | null
 }
 
 const KEY = 'iron.draft.v1'
@@ -90,6 +94,7 @@ export function draftExercise(
     supersetGroup,
     targetReps,
     notes: '',
+    prExcludedReason: null,
     sets: Array.from({ length: setCount }, () => ({
       id: newId(),
       reps: goal?.reps ?? null,
@@ -133,4 +138,42 @@ export function newSetLike(previous: DraftSet | undefined): DraftSet {
     rir: null,
     done: false,
   }
+}
+
+/** Re-opens a saved session for editing; every saved set starts checked off. */
+export function editSessionDraft(
+  session: Session,
+  profileId: string,
+  title: string,
+  bodyWeight: number | null,
+): WorkoutDraft {
+  const draft: WorkoutDraft = {
+    id: session.id,
+    profileId,
+    routineId: session.routine_id,
+    title,
+    performedOn: session.performed_on,
+    startedAt: session.started_at ?? new Date(`${session.performed_on}T12:00:00`).toISOString(),
+    bodyWeight,
+    isEdit: true,
+    finishedAt: session.finished_at,
+    exercises: session.session_exercises.map((se) => ({
+      id: se.id,
+      exerciseId: se.exercise_id,
+      supersetGroup: se.superset_group,
+      targetReps: null,
+      notes: se.notes ?? '',
+      prExcludedReason: se.pr_excluded_reason,
+      sets: se.sets.map((x) => ({
+        id: x.id,
+        reps: x.reps,
+        weight: x.weight,
+        durationSec: x.duration_sec,
+        rir: x.rir,
+        done: true,
+      })),
+    })),
+  }
+  write(draft)
+  return draft
 }

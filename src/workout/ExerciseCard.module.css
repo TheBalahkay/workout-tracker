@@ -11,7 +11,22 @@
 }
 
 .head {
+  display: block;
+  width: 100%;
   padding: 0 4px 10px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.chevron {
+  display: inline-block;
+  margin-left: 8px;
+  transition: transform 0.2s;
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
 }
 
 .titleRow {

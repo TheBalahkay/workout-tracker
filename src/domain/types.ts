@@ -13,6 +13,8 @@ export interface ExerciseConfig {
   increment: number
   progression: Progression
   cues: string | null
+  /** Only logs on or after this date count toward PRs (fresh baseline, e.g. after injury). */
+  prSince: string | null
 }
 
 export interface LoggedSet {
@@ -26,4 +28,6 @@ export interface ExerciseLog {
   exerciseId: number
   performedOn: string // YYYY-MM-DD
   sets: LoggedSet[]
+  /** When set (e.g. "Bad form"), this log never counts as a PR or as the best to beat. */
+  excludedReason?: string | null
 }

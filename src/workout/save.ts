@@ -6,12 +6,13 @@ const OUTBOX_KEY = 'iron.outbox.v1'
 
 /** Only checked-off sets are saved; exercises with no completed sets are dropped. */
 export function toPayload(draft: WorkoutDraft, finishedAt: string) {
+  const finished = draft.isEdit ? (draft.finishedAt ?? null) : finishedAt
   return {
     id: draft.id,
     routine_id: draft.routineId,
     performed_on: draft.performedOn,
     started_at: draft.startedAt,
-    finished_at: finishedAt,
+    finished_at: finished,
     notes: null,
     body_weight: draft.bodyWeight,
     exercises: draft.exercises
@@ -20,6 +21,7 @@ export function toPayload(draft: WorkoutDraft, finishedAt: string) {
         exercise_id: ex.exerciseId,
         superset_group: ex.supersetGroup,
         notes: ex.notes.trim() || null,
+        pr_excluded_reason: ex.prExcludedReason,
         sets: ex.sets
           .filter((s) => s.done)
           .map((s) => ({
@@ -28,7 +30,7 @@ export function toPayload(draft: WorkoutDraft, finishedAt: string) {
             weight: s.weight,
             rir: s.rir,
             duration_sec: s.durationSec,
-            completed_at: finishedAt,
+            completed_at: finished,
           })),
       }))
       .filter((ex) => ex.sets.length > 0),

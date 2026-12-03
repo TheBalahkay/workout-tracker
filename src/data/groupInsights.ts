@@ -1,0 +1,117 @@
+import { resolveExercise } from '../domain/config'
+import { addDays, localDate } from '../domain/dates'
+import { prTimeline, type PR } from '../domain/prs'
+import { computeStreak, type Streak } from '../domain/streak'
+import type { ExerciseLog } from '../domain/types'
+import type { AppData } from './appData'
+import type { GroupData, GroupSession } from './groupData'
+
+export interface Member {
+  id: string
+  name: string
+  totalWorkouts: number
+  streak: Streak
+  workoutsThisMonth: number
+  bodyWeight: number | null
+}
+
+export interface Win {
+  memberId: string
+  name: string
+  exercise: string
+  date: string
+  pr: PR
+}
+
+export interface GroupInsights {
+  members: Member[]
+  wins: Win[]
+  feed: { session: GroupSession; name: string; prCount: number }[]
+  /** exerciseId → memberId → logs (oldest first) */
+  logs: Map<number, Map<string, ExerciseLog[]>>
+  /** Every logged exercise, most members first, then most logs — the leaderboard default is first. */
+  popularExercises: number[]
+}
+
+export function buildGroupInsights(group: GroupData, data: AppData): GroupInsights {
+  const today = localDate()
+  const weekAgo = addDays(today, -7)
+  const monthAgo = addDays(today, -30)
+  const exercises = new Map(data.exercises.map((e) => [e.id, e]))
+  const names = new Map(group.profiles.map((p) => [p.id, p.display_name]))
+
+  const logs = new Map<number, Map<string, ExerciseLog[]>>()
+  for (const s of [...group.sessions].reverse()) {
+    for (const se of s.session_exercises) {
+      const byMember = logs.get(se.exercise_id) ?? new Map<string, ExerciseLog[]>()
+      const list = byMember.get(s.profile_id) ?? []
+      list.push({
+        exerciseId: se.exercise_id,
+        performedOn: s.performed_on,
+        sets: se.sets.map((x) => ({ reps: x.reps, weight: x.weight, durationSec: x.duration_sec })),
+        excludedReason: se.pr_excluded_reason,
+      })
+      byMember.set(s.profile_id, list)
+      logs.set(se.exercise_id, byMember)
+    }
+  }
+
+  const wins: Win[] = []
+  const prsBySessionDay = new Map<string, number>()
+  for (const [exerciseId, byMember] of logs) {
+    const exercise = exercises.get(exerciseId)
+    if (!exercise) continue
+    const config = resolveExercise(exercise)
+    for (const [memberId, memberLogs] of byMember) {
+      for (const t of prTimeline(config, memberLogs)) {
+        if (!t.prs.length) continue
+        const key = `${memberId}|${t.log.performedOn}`
+        prsBySessionDay.set(key, (prsBySessionDay.get(key) ?? 0) + 1)
+        if (t.log.performedOn > weekAgo) {
+          wins.push({
+            memberId,
+            name: names.get(memberId) ?? '?',
+            exercise: exercise.name,
+            date: t.log.performedOn,
+            pr: t.prs[t.prs.length - 1],
+          })
+        }
+      }
+    }
+  }
+  wins.sort((a, b) => b.date.localeCompare(a.date))
+
+  const members: Member[] = group.profiles.map((p) => {
+    const sessions = group.sessions.filter((s) => s.profile_id === p.id)
+    return {
+      id: p.id,
+      name: p.display_name,
+      streak: computeStreak(
+        sessions.map((s) => s.performed_on),
+        today,
+      ),
+      workoutsThisMonth: sessions.filter((s) => s.performed_on > monthAgo).length,
+      totalWorkouts: sessions.length,
+      bodyWeight: group.bodyWeights.find((b) => b.profile_id === p.id)?.weight_lbs ?? null,
+    }
+  })
+  members.sort(
+    (a, b) =>
+      b.streak.current - a.streak.current ||
+      b.workoutsThisMonth - a.workoutsThisMonth ||
+      b.totalWorkouts - a.totalWorkouts,
+  )
+
+  const feed = group.sessions.slice(0, 25).map((session) => ({
+    session,
+    name: names.get(session.profile_id) ?? '?',
+    prCount: prsBySessionDay.get(`${session.profile_id}|${session.performed_on}`) ?? 0,
+  }))
+
+  const totalLogs = (byMember: Map<string, ExerciseLog[]>) => [...byMember.values()].reduce((n, l) => n + l.length, 0)
+  const popularExercises = [...logs.entries()]
+    .sort((a, b) => b[1].size - a[1].size || totalLogs(b[1]) - totalLogs(a[1]))
+    .map(([id]) => id)
+
+  return { members, wins, feed, logs, popularExercises }
+}

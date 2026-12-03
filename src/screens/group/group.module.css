@@ -1,0 +1,127 @@
+.wins {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.win {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgb(255 215 0 / 0.35);
+  border-radius: 12px;
+  background: rgb(255 215 0 / 0.05);
+  font-size: 14px;
+}
+
+.win > :first-child {
+  grid-row: span 2;
+  align-self: center;
+}
+
+.winName {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.win > :nth-child(3) {
+  grid-column: 2;
+}
+
+.win > :nth-child(4) {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.member {
+  display: grid;
+  grid-template-columns: 22px 10px 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+}
+
+.me {
+  border-color: rgb(200 241 53 / 0.45);
+}
+
+.rankNo {
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.member .dot {
+  grid-row: span 2;
+}
+
+.memberName {
+  font-weight: 700;
+}
+
+.memberMeta {
+  grid-column: 3;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.streakNo,
+.score {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.score {
+  font-size: 18px;
+}
+
+.chart {
+  padding: 12px 8px 8px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.feedItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+}
+
+.feedBody {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}

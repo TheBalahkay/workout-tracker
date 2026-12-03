@@ -109,3 +109,13 @@
 .finish:disabled {
   opacity: 0.6;
 }
+
+.date {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 15px;
+}

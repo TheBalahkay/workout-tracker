@@ -3,14 +3,30 @@ import { detectPRs } from './prs'
 import { config, log } from './testing'
 
 describe('detectPRs', () => {
-  const history = [log('2026-06-29', [[8, 160], [8, 160]]), log('2026-07-06', [[8, 165], [7, 165]])]
+  const history = [
+    log('2026-06-29', [
+      [8, 160],
+      [8, 160],
+    ]),
+    log('2026-07-06', [
+      [8, 165],
+      [7, 165],
+    ]),
+  ]
 
   it('never flags a first-ever log', () => {
     expect(detectPRs(config(), [], log('2026-06-08', [[7, 140]]))).toEqual([])
   })
 
   it('flags a heavier weight and a better e1RM', () => {
-    const prs = detectPRs(config(), history, log('2026-07-13', [[8, 170], [8, 170]]))
+    const prs = detectPRs(
+      config(),
+      history,
+      log('2026-07-13', [
+        [8, 170],
+        [8, 170],
+      ]),
+    )
     expect(prs.map((p) => p.kind)).toEqual(['weight', 'e1rm'])
     expect(prs[0]).toEqual({ kind: 'weight', value: 170, previous: 165 })
   })
@@ -21,7 +37,13 @@ describe('detectPRs', () => {
   })
 
   it('judges a session only against earlier ones, so later sessions do not change it', () => {
-    const withLater = [...history, log('2026-07-13', [[8, 170], [8, 170]])]
+    const withLater = [
+      ...history,
+      log('2026-07-13', [
+        [8, 170],
+        [8, 170],
+      ]),
+    ]
     const current = history[1]
     expect(detectPRs(config(), withLater, current)).toEqual(detectPRs(config(), history, current))
     expect(detectPRs(config(), withLater, current).map((p) => p.kind)).toEqual(['weight', 'e1rm'])

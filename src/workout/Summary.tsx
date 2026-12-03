@@ -15,7 +15,9 @@ const show = (pr: PR, n: number) => (pr.kind === 'time' ? formatDuration(n) : fo
 export function Summary({ result, onDone }: { result: WorkoutResult; onDone: () => void }) {
   return (
     <section className={styles.summary}>
-      <p className={styles.kicker}>{result.status === 'saved' ? 'Workout saved' : 'Saved on this phone'}</p>
+      <p className={styles.kicker}>
+        {result.status === 'queued' ? 'Saved on this phone' : result.edited ? 'Changes saved' : 'Workout saved'}
+      </p>
       <h2 className={styles.title}>{result.title}</h2>
       <p className={styles.stats}>
         {plural(result.exerciseCount, 'exercise')} · {plural(result.setCount, 'set')}

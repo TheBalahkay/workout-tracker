@@ -1,0 +1,4 @@
+dist
+src/lib/database.types.ts
+supabase
+package-lock.json

@@ -16,6 +16,7 @@ export interface PersonalSettings {
   weight_increment: number | null
   progression: string | null
   cues: string | null
+  pr_since?: string | null
 }
 
 /** Merge order (later wins): shared exercise → personal settings → routine item target. */
@@ -34,5 +35,6 @@ export function resolveExercise(
     increment: Number(settings?.weight_increment ?? exercise.weight_increment),
     progression: (settings?.progression as Progression | null) ?? 'weight',
     cues: settings?.cues || exercise.cues,
+    prSince: settings?.pr_since ?? null,
   }
 }

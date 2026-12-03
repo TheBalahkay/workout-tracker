@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AppData, AppIndex } from '../data/appData'
+import { activeExercises, type AppData, type AppIndex } from '../data/appData'
+import { localDate } from '../domain/dates'
 import { plural } from '../domain/format'
 import { detectPRs, type PR } from '../domain/prs'
 import type { ExerciseLog } from '../domain/types'
@@ -12,6 +13,7 @@ import styles from './WorkoutScreen.module.css'
 
 export interface WorkoutResult {
   title: string
+  edited: boolean
   status: 'saved' | 'queued'
   exerciseCount: number
   setCount: number
@@ -24,6 +26,8 @@ interface Props {
   index: AppIndex
   onFinished: (result: WorkoutResult) => void
 }
+
+const isComplete = (ex: DraftExercise) => ex.sets.length > 0 && ex.sets.every((s) => s.done)
 
 function useElapsedMinutes(since: string) {
   const [now, setNow] = useState(() => Date.now())
@@ -39,15 +43,42 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
   const [saving, setSaving] = useState(false)
   const minutes = useElapsedMinutes(draft.startedAt)
   const doneSets = draft.exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0)
+  const [openIds, setOpenIds] = useState<Set<string>>(() => {
+    const first = draft.exercises.find((ex) => !isComplete(ex)) ?? draft.exercises[0]
+    return new Set(first && !draft.isEdit ? [first.id] : [])
+  })
 
-  const setExercise = (id: string, next: DraftExercise | null) =>
+  const toggle = (id: string) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
+  const setExercise = (id: string, next: DraftExercise | null) => {
+    const before = draft.exercises.find((e) => e.id === id)
     updateDraft((d) => ({
       ...d,
       exercises: next ? d.exercises.map((e) => (e.id === id ? next : e)) : d.exercises.filter((e) => e.id !== id),
     }))
+    // Finishing the last set of an exercise collapses it and opens the next unfinished one.
+    if (next && before && !isComplete(before) && isComplete(next)) {
+      const upcoming = draft.exercises.find((e) => e.id !== id && !isComplete(e))
+      setOpenIds((prev) => {
+        const updated = new Set(prev)
+        updated.delete(id)
+        if (upcoming) updated.add(upcoming.id)
+        return updated
+      })
+    }
+  }
 
-  const addExercise = (exerciseId: number) =>
-    updateDraft((d) => ({ ...d, exercises: [...d.exercises, draftExercise(index, exerciseId, d.performedOn)] }))
+  const addExercise = (exerciseId: number) => {
+    const added = draftExercise(index, exerciseId, draft.performedOn)
+    updateDraft((d) => ({ ...d, exercises: [...d.exercises, added] }))
+    setOpenIds((prev) => new Set(prev).add(added.id))
+  }
 
   async function finish() {
     const finishedAt = new Date().toISOString()
@@ -74,6 +105,7 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
     void queryClient.invalidateQueries({ queryKey: ['appData'] })
     onFinished({
       title: draft.title,
+      edited: !!draft.isEdit,
       status,
       exerciseCount: payload.exercises.length,
       setCount: payload.exercises.reduce((n, ex) => n + ex.sets.length, 0),
@@ -87,8 +119,16 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
         <div>
           <h2 className={styles.title}>{draft.title}</h2>
           <p className={styles.sub}>
-            {minutes} min · {plural(doneSets, 'set')} done
+            {draft.isEdit ? 'Editing' : `${minutes} min`} · {plural(doneSets, 'set')} done
           </p>
+          <input
+            type="date"
+            className={styles.date}
+            aria-label="Workout date"
+            value={draft.performedOn}
+            max={localDate()}
+            onChange={(e) => e.target.value && updateDraft((d) => ({ ...d, performedOn: e.target.value }))}
+          />
         </div>
         <label className={styles.bodyWeight}>
           <span>Body wt</span>
@@ -115,6 +155,8 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
                 exercise={ex}
                 config={config}
                 last={index.lastLog(ex.exerciseId, draft.performedOn)}
+                open={openIds.has(ex.id)}
+                onToggle={() => toggle(ex.id)}
                 onChange={(next) => setExercise(ex.id, next)}
                 onRemove={() => setExercise(ex.id, null)}
               />
@@ -129,7 +171,7 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
           aria-label="Add exercise"
         >
           <option value="">+ Add exercise</option>
-          {data.exercises.map((e) => (
+          {activeExercises(data).map((e) => (
             <option key={e.id} value={e.id}>
               {e.name}
             </option>
@@ -139,15 +181,22 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
         <button
           type="button"
           className={styles.discard}
-          onClick={() => confirm('Discard this workout? Nothing will be saved.') && discardDraft()}
+          onClick={() =>
+            confirm(draft.isEdit ? 'Discard your changes?' : 'Discard this workout? Nothing will be saved.') &&
+            discardDraft()
+          }
         >
-          Discard workout
+          {draft.isEdit ? 'Cancel editing' : 'Discard workout'}
         </button>
       </div>
 
       <div className={styles.finishBar}>
         <button type="button" className={styles.finish} onClick={finish} disabled={saving}>
-          {saving ? 'Saving…' : `Finish workout${doneSets ? ` · ${plural(doneSets, 'set')}` : ''}`}
+          {saving
+            ? 'Saving…'
+            : draft.isEdit
+              ? 'Save changes'
+              : `Finish workout${doneSets ? ` · ${plural(doneSets, 'set')}` : ''}`}
         </button>
       </div>
     </div>
