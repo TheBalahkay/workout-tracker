@@ -27,6 +27,39 @@
   color: var(--muted);
 }
 
+.splash {
+  min-height: 100dvh;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.accountName {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.accountEmail {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.signOut {
+  min-height: var(--tap);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  font-weight: 600;
+}
+
 .tabbar {
   position: fixed;
   inset: auto 0 0;

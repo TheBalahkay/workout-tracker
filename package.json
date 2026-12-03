@@ -10,9 +10,11 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "tsc -b && oxlint && vitest run"
+    "check": "tsc -b && oxlint && vitest run",
+    "db:types": "NODE_USE_SYSTEM_CA=1 npx -y supabase@2.122.1 gen types typescript --linked --schema public > src/lib/database.types.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

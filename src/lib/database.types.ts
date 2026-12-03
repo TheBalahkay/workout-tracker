@@ -1,0 +1,575 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      body_weights: {
+        Row: {
+          measured_on: string
+          profile_id: string
+          weight_lbs: number
+        }
+        ComputedFields: never
+        Insert: {
+          measured_on: string
+          profile_id: string
+          weight_lbs: number
+        }
+        Update: {
+          measured_on?: string
+          profile_id?: string
+          weight_lbs?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "body_weights_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exercise_settings: {
+        Row: {
+          cues: string | null
+          exercise_id: number
+          profile_id: string
+          progression: string | null
+          target_reps: number | null
+          weight_increment: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          cues?: string | null
+          exercise_id: number
+          profile_id: string
+          progression?: string | null
+          target_reps?: number | null
+          weight_increment?: number | null
+        }
+        Update: {
+          cues?: string | null
+          exercise_id?: number
+          profile_id?: string
+          progression?: string | null
+          target_reps?: number | null
+          weight_increment?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_settings_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exercise_settings_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exercises: {
+        Row: {
+          archived_at: string | null
+          category: string
+          created_at: string
+          created_by: string | null
+          cues: string | null
+          id: number
+          muscle_groups: string[]
+          name: string
+          target_reps: number | null
+          unit: string
+          weight_increment: number
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          cues?: string | null
+          id?: never
+          muscle_groups?: string[]
+          name: string
+          target_reps?: number | null
+          unit?: string
+          weight_increment?: number
+        }
+        Update: {
+          archived_at?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          cues?: string | null
+          id?: never
+          muscle_groups?: string[]
+          name?: string
+          target_reps?: number | null
+          unit?: string
+          weight_increment?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercises_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      members: {
+        Row: {
+          added_at: string
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          email: string
+        }
+        Update: {
+          added_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          auth_user_id: string | null
+          birth_year: number | null
+          created_at: string
+          display_name: string
+          email: string
+          height_in: number | null
+          id: string
+          is_admin: boolean
+          sex: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auth_user_id?: string | null
+          birth_year?: number | null
+          created_at?: string
+          display_name: string
+          email: string
+          height_in?: number | null
+          id?: string
+          is_admin?: boolean
+          sex?: string | null
+        }
+        Update: {
+          auth_user_id?: string | null
+          birth_year?: number | null
+          created_at?: string
+          display_name?: string
+          email?: string
+          height_in?: number | null
+          id?: string
+          is_admin?: boolean
+          sex?: string | null
+        }
+        Relationships: []
+      }
+      routine_items: {
+        Row: {
+          exercise_id: number
+          id: string
+          owner_id: string
+          position: number
+          routine_id: string
+          set_count: number
+          superset_group: number | null
+          target_reps: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          exercise_id: number
+          id?: string
+          owner_id: string
+          position: number
+          routine_id: string
+          set_count?: number
+          superset_group?: number | null
+          target_reps?: number | null
+        }
+        Update: {
+          exercise_id?: number
+          id?: string
+          owner_id?: string
+          position?: number
+          routine_id?: string
+          set_count?: number
+          superset_group?: number | null
+          target_reps?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routine_items_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routine_items_routine_id_owner_id_fkey"
+            columns: ["routine_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "routines"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
+      routines: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          forked_from: string | null
+          id: string
+          name: string
+          notes: string | null
+          owner_id: string
+          rotation_position: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          forked_from?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          owner_id: string
+          rotation_position?: number | null
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          forked_from?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          owner_id?: string
+          rotation_position?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routines_forked_from_fkey"
+            columns: ["forked_from"]
+            isOneToOne: false
+            referencedRelation: "routines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routines_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_exercises: {
+        Row: {
+          exercise_id: number
+          id: string
+          notes: string | null
+          position: number
+          profile_id: string
+          session_id: string
+          superset_group: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          exercise_id: number
+          id: string
+          notes?: string | null
+          position: number
+          profile_id: string
+          session_id: string
+          superset_group?: number | null
+        }
+        Update: {
+          exercise_id?: number
+          id?: string
+          notes?: string | null
+          position?: number
+          profile_id?: string
+          session_id?: string
+          superset_group?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_exercises_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_exercises_session_id_profile_id_fkey"
+            columns: ["session_id", "profile_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id", "profile_id"]
+          },
+        ]
+      }
+      sessions: {
+        Row: {
+          created_at: string
+          finished_at: string | null
+          id: string
+          notes: string | null
+          performed_on: string
+          profile_id: string
+          routine_id: string | null
+          started_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          finished_at?: string | null
+          id: string
+          notes?: string | null
+          performed_on: string
+          profile_id: string
+          routine_id?: string | null
+          started_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          notes?: string | null
+          performed_on?: string
+          profile_id?: string
+          routine_id?: string | null
+          started_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sessions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_routine_id_fkey"
+            columns: ["routine_id"]
+            isOneToOne: false
+            referencedRelation: "routines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sets: {
+        Row: {
+          completed_at: string | null
+          distance_m: number | null
+          duration_sec: number | null
+          id: string
+          profile_id: string
+          reps: number | null
+          rir: number | null
+          session_exercise_id: string
+          set_number: number
+          weight: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          distance_m?: number | null
+          duration_sec?: number | null
+          id: string
+          profile_id: string
+          reps?: number | null
+          rir?: number | null
+          session_exercise_id: string
+          set_number: number
+          weight?: number | null
+        }
+        Update: {
+          completed_at?: string | null
+          distance_m?: number | null
+          duration_sec?: number | null
+          id?: string
+          profile_id?: string
+          reps?: number | null
+          rir?: number | null
+          session_exercise_id?: string
+          set_number?: number
+          weight?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sets_session_exercise_id_profile_id_fkey"
+            columns: ["session_exercise_id", "profile_id"]
+            isOneToOne: false
+            referencedRelation: "session_exercises"
+            referencedColumns: ["id", "profile_id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
