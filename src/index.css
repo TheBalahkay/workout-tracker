@@ -1,0 +1,70 @@
+:root {
+  --bg: #0f0f13;
+  --bg-raised: #181820;
+  --bg-input: #21212c;
+  --border: #2e2e3e;
+  --text: #e8e8f0;
+  --muted: #8a8aa6;
+  --accent: #c8f135;
+  --accent-text: #0f0f13;
+  --danger: #ff4757;
+  --success: #22c55e;
+  --gold: #ffd700;
+
+  --radius: 12px;
+  --tap: 48px;
+  --tabbar-height: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* iOS zooms into inputs below 16px */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
