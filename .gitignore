@@ -1,0 +1,12 @@
+# Local-only: legacy Apps Script app, personal exports, unrelated notes
+archive/
+
+# Local Devin settings
+.devin/config.local.json
+
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
