@@ -67,6 +67,13 @@ on this network). The repo is already linked to the project.
 
 - `src/domain/` — pure TypeScript domain logic (progression, e1RM, PRs, streaks, standards), each with
   a colocated `*.test.ts`. No React or Supabase imports here.
+- `src/data/appData.ts` — one parallel fetch of the signed-in user's data via TanStack Query, cached
+  in localStorage for instant/offline startup; `buildIndex()` gives config/history lookups.
+- `src/workout/` — workout draft (localStorage store, `useSyncExternalStore`), saving via the
+  `save_session` RPC (atomic, idempotent by client-generated UUIDs), and an offline outbox.
+  Only checked-off sets are saved.
+- `src/screens/` — top-level tab screens. `src/ui/` — shared controls (e.g. `Stepper`).
+- After any schema change run `npm run db:types` to regenerate `src/lib/database.types.ts`.
 - Styling: global tokens in `src/index.css`, component styles in colocated `*.module.css`.
   Mobile-first: 48px minimum tap targets, respect safe-area insets.
 
