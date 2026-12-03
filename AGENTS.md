@@ -10,6 +10,14 @@ Rebuild in progress. The original Google Apps Script app (Code.gs + Index.html) 
 streaks, strength standards. `archive/` also holds personal exports and unrelated notes; never
 commit anything from it.
 
+## GitHub identity (personal project — never use the Comcast account)
+
+- Repos: `TheBalahkay/workout-tracker` (public, app code) and `TheBalahkay/workout-data` (private, backups)
+- The machine's default `gh` account and SSH key are the Comcast work account. Run gh/git network
+  commands with `GH_TOKEN="$(gh auth token --user TheBalahkay)"`; the remote is HTTPS so pushes go
+  through the gh credential helper using that token. Do not `gh auth switch` globally.
+- Commit author: `TheBalahkay <158695522+TheBalahkay@users.noreply.github.com>`
+
 ## Decided stack
 
 - Vite + React + TypeScript, plain CSS (CSS modules), PWA via vite-plugin-pwa
