@@ -17,6 +17,7 @@ commit anything from it.
   commands with `GH_TOKEN="$(gh auth token --user TheBalahkay)"`; the remote is HTTPS so pushes go
   through the gh credential helper using that token. Do not `gh auth switch` globally.
 - Commit author: `TheBalahkay <158695522+TheBalahkay@users.noreply.github.com>`
+- Do NOT add `Co-Authored-By` or "Generated with" trailers — commits are attributed to the owner only.
 
 ## Decided stack
 
@@ -45,6 +46,22 @@ commit anything from it.
   releases at least 7 days old resolve. Keep the dependency list lean.
 - Deploys: GitHub Actions (`.github/workflows/deploy.yml`) builds and publishes to
   https://thebalahkay.github.io/workout-tracker/ on every push to `main`.
+
+## Database workflow
+
+All Supabase CLI commands need `NODE_USE_SYSTEM_CA=1` and use `npx -y supabase@2.122.1` (v3 fails
+on this network). The repo is already linked to the project.
+
+- New schema change: add `supabase/migrations/<UTC timestamp>_<slug>.sql`; never edit an applied migration.
+- `db push --linked --dry-run`, then `db push --linked --yes`
+- `db advisors --linked` after every schema change — fix all findings except Supabase's own
+  `rls_auto_enable`.
+- Ad-hoc SQL: `db query --linked "<sql>"` (or `-f file.sql`)
+- Model: `profiles` is the identity table (imported people exist before they sign in);
+  `profiles.auth_user_id` links on first Google sign-in by email via `private.handle_new_user()`.
+  Sign-up is rejected unless the email is in `members`. RLS helpers live in the `private` schema.
+- Legacy import: `scripts/import_sheet.py` turns the Sheet `.xlsx` into SQL in `archive/` (never
+  commit its output). Legacy cardio (Conditioning tab) is not imported yet.
 
 ## Code layout
 
