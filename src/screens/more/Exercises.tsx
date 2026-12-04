@@ -4,6 +4,7 @@ import { activeExercises, type AppData, type AppIndex } from '../../data/appData
 import { api } from '../../data/mutations'
 import { BackHeader, Empty, Section } from '../../ui/common'
 import ui from '../../ui/common.module.css'
+import { MUSCLES, muscleGroupsFromWeights, muscleWeights, type MuscleWeights } from '../../domain/muscles'
 import { Stepper } from '../../ui/Stepper'
 import styles from './more.module.css'
 
@@ -109,7 +110,7 @@ function ExerciseEditor({
   const [name, setName] = useState(exercise?.name ?? '')
   const [unit, setUnit] = useState(exercise?.unit ?? 'lbs')
   const [category, setCategory] = useState(exercise?.category ?? 'strength')
-  const [muscles, setMuscles] = useState(exercise?.muscle_groups.join(', ') ?? '')
+  const [weights, setWeights] = useState<MuscleWeights>(() => (exercise ? muscleWeights(exercise) : {}))
   const [target, setTarget] = useState<number | null>(exercise?.target_reps ?? 8)
   const [increment, setIncrement] = useState<number | null>(exercise?.weight_increment ?? 5)
   const [cues, setCues] = useState(exercise?.cues ?? '')
@@ -132,10 +133,8 @@ function ExerciseEditor({
         name: name.trim(),
         unit,
         category,
-        muscle_groups: muscles
-          .split(',')
-          .map((m) => m.trim())
-          .filter(Boolean),
+        muscle_groups: muscleGroupsFromWeights(weights),
+        muscle_weights: weights,
         target_reps: target,
         weight_increment: increment ?? 0,
         cues: cues.trim() || null,
@@ -216,16 +215,10 @@ function ExerciseEditor({
               ))}
             </select>
           </label>
-          <label className={ui.label}>
-            Muscle groups (comma separated)
-            <input
-              className={ui.input}
-              value={muscles}
-              disabled={!canEditShared}
-              placeholder="Chest, Triceps"
-              onChange={(e) => setMuscles(e.target.value)}
-            />
-          </label>
+          <div className={ui.label}>
+            Muscles worked — tap to cycle: primary (1 set) → secondary (½ set) → off
+            <MuscleWeightPicker weights={weights} disabled={!canEditShared} onChange={setWeights} />
+          </div>
           <div className={ui.grid2}>
             <label className={ui.label}>
               Target reps
@@ -325,6 +318,42 @@ function ExerciseEditor({
           </button>
         )}
       </div>
+    </div>
+  )
+}
+
+const NEXT_WEIGHT: Record<string, number> = { '0': 1, '1': 0.5, '0.5': 0 }
+
+function MuscleWeightPicker({
+  weights,
+  disabled,
+  onChange,
+}: {
+  weights: MuscleWeights
+  disabled: boolean
+  onChange: (w: MuscleWeights) => void
+}) {
+  return (
+    <div className={styles.muscleChips}>
+      {MUSCLES.map((m) => {
+        const w = weights[m.id] ?? 0
+        return (
+          <button
+            key={m.id}
+            type="button"
+            disabled={disabled}
+            className={`${styles.muscleChip} ${w === 1 ? styles.primaryMuscle : w > 0 ? styles.secondaryMuscle : ''}`}
+            onClick={() => {
+              const next = { ...weights, [m.id]: NEXT_WEIGHT[String(w)] ?? 0 }
+              if (!next[m.id]) delete next[m.id]
+              onChange(next)
+            }}
+          >
+            {m.label}
+            {w > 0 && <span>{w === 1 ? ' 1' : ' ½'}</span>}
+          </button>
+        )
+      })}
     </div>
   )
 }

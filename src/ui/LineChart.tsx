@@ -17,7 +17,7 @@ export interface Series {
   label: string
   data: (number | null)[]
   color: string
-  /** Per-point colors, e.g. gold for PRs, grey for excluded logs. */
+  /** Per-point colors, e.g. pink for PRs, grey for excluded logs. */
   pointColors?: string[]
   pointRadius?: number[]
   dashed?: boolean

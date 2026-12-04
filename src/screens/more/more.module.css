@@ -213,3 +213,35 @@
   line-height: 1.4;
   resize: vertical;
 }
+
+.muscleChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.muscleChip {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--bg-input);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.muscleChip:disabled {
+  opacity: 0.7;
+}
+
+.primaryMuscle {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.secondaryMuscle {
+  border-color: var(--accent);
+  color: var(--accent);
+}

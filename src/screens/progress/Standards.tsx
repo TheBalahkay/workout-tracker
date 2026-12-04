@@ -3,7 +3,8 @@ import type { Insights } from '../../data/insights'
 import { api, useApi } from '../../data/mutations'
 import { formatNumber } from '../../domain/format'
 import { LEVELS, standardExercises, standingFor, type Sex } from '../../domain/standards'
-import { Empty, ProgressBar, Section, Segmented } from '../../ui/common'
+import { Empty, ProgressBar, RankChip, Section, Segmented } from '../../ui/common'
+import { rankColor } from '../../ui/constants'
 import ui from '../../ui/common.module.css'
 import styles from './progress.module.css'
 
@@ -58,11 +59,16 @@ export function Standards({ data, index, insights, onOpen }: Props) {
                 >
                   <div className={styles.standardHead}>
                     <span className={styles.liftName}>{name}</span>
-                    <span className={`${ui.chip} ${standing.level >= 0 ? ui.chipLevel : ui.chipMuted}`}>
-                      {insight ? standing.label : 'Not logged'}
-                    </span>
+                    {insight ? (
+                      <RankChip level={standing.level} label={standing.label} />
+                    ) : (
+                      <span className={`${ui.chip} ${ui.chipMuted}`}>Not logged</span>
+                    )}
                   </div>
-                  <ProgressBar value={(standing.level + 1 + standing.progress) / LEVELS.length} />
+                  <ProgressBar
+                    value={(standing.level + 1 + standing.progress) / LEVELS.length}
+                    color={rankColor(standing.level)}
+                  />
                   <p className={styles.standardMeta}>
                     {insight ? `e1RM ${formatNumber(e1rm)}` : 'No data yet'}
                     {standing.nextLabel && standing.nextThreshold
@@ -71,7 +77,11 @@ export function Standards({ data, index, insights, onOpen }: Props) {
                   </p>
                   <div className={styles.miniLadder}>
                     {standing.thresholds.map((t, i) => (
-                      <span key={LEVELS[i]} className={i <= standing.level ? styles.miniOn : undefined}>
+                      <span
+                        key={LEVELS[i]}
+                        className={i <= standing.level ? styles.miniOn : undefined}
+                        style={i <= standing.level ? { color: rankColor(i) } : undefined}
+                      >
                         {LEVELS[i][0]} {t}
                       </span>
                     ))}

@@ -7,7 +7,7 @@ import { LEVELS } from '../../domain/standards'
 import { trendLine } from '../../domain/trend'
 import { BackHeader, ProgressBar, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
-import { COLORS, PR_EXCLUSION_REASONS } from '../../ui/constants'
+import { COLORS, PR_EXCLUSION_REASONS, rankColor } from '../../ui/constants'
 import { LineChart, type Series } from '../../ui/LineChart'
 import styles from './progress.module.css'
 
@@ -33,6 +33,7 @@ export function ExerciseDetail({ insight, insights, onBack }: Props) {
   const tag = useApi(api.setPrExclusion)
   const savePrSince = useApi(api.savePersonalSettings)
 
+  const lineColor = standing ? rankColor(standing.level) : COLORS.accent
   const chart = useMemo(() => {
     const labels = timeline.map((t) => t.log.performedOn)
     const data = timeline.map(({ bests: b }) => {
@@ -43,16 +44,16 @@ export function ExerciseDetail({ insight, insights, onBack }: Props) {
       {
         label: METRIC_LABEL[metric],
         data,
-        color: COLORS.accent,
+        color: lineColor,
         fill: true,
-        pointColors: timeline.map((t) => (!t.eligible ? COLORS.excluded : t.prs.length ? COLORS.gold : COLORS.accent)),
+        pointColors: timeline.map((t) => (!t.eligible ? COLORS.excluded : t.prs.length ? COLORS.pr : lineColor)),
         pointRadius: timeline.map((t) => (t.prs.length ? 6 : 3)),
       },
     ]
     const trend = trendLine(timeline.map((t, i) => (t.eligible ? data[i] : null)))
     if (trend) series.push({ label: 'Trend', data: trend, color: COLORS.muted, dashed: true })
     return { labels, series }
-  }, [timeline, metric])
+  }, [timeline, metric, lineColor])
 
   const formatValue = metric === 'time' ? (n: number) => formatDuration(n) : (n: number) => formatNumber(n)
   const logs = [...timeline].reverse()
@@ -104,10 +105,12 @@ export function ExerciseDetail({ insight, insights, onBack }: Props) {
       {standing && (
         <Section title={`Rank · ${insights.sex} · ${formatNumber(insights.bodyWeight ?? 0)} lbs`}>
           <div className={ui.card}>
-            <p className={styles.rank}>{standing.label}</p>
+            <p className={styles.rank} style={{ color: rankColor(standing.level) }}>
+              {standing.label}
+            </p>
             {standing.nextLabel && standing.nextThreshold && (
               <>
-                <ProgressBar value={standing.progress} />
+                <ProgressBar value={standing.progress} color={rankColor(standing.level + 1)} />
                 <p className={styles.rankNext}>
                   {formatNumber(Math.max(0, standing.nextThreshold - Math.round(insight.bestE1rm)))} lbs e1RM to{' '}
                   {standing.nextLabel}
@@ -116,7 +119,11 @@ export function ExerciseDetail({ insight, insights, onBack }: Props) {
             )}
             <div className={styles.ladder}>
               {LEVELS.map((l, i) => (
-                <div key={l} className={i <= standing.level ? styles.rungOn : styles.rung}>
+                <div
+                  key={l}
+                  className={i <= standing.level ? styles.rungOn : styles.rung}
+                  style={i <= standing.level ? { color: rankColor(i), background: `${rankColor(i)}26` } : undefined}
+                >
                   <span>{l}</span>
                   <span>{standing.thresholds[i]}</span>
                 </div>

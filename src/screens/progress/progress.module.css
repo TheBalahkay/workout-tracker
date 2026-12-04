@@ -87,9 +87,9 @@
   gap: 4px;
   min-width: 150px;
   padding: 12px;
-  border: 1px solid rgb(255 215 0 / 0.35);
+  border: 1px solid rgb(255 92 168 / 0.35);
   border-radius: 12px;
-  background: rgb(255 215 0 / 0.05);
+  background: rgb(255 92 168 / 0.05);
   scroll-snap-align: start;
   text-align: left;
   font-size: 13px;
@@ -170,7 +170,7 @@
   height: 10px;
   margin-left: 8px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--pr);
 }
 
 .dotGrey {
@@ -298,4 +298,132 @@
 .miniOn {
   color: var(--accent);
   font-weight: 700;
+}
+
+.weekNav {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  align-items: center;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.weekNav button {
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg-raised);
+  color: var(--accent);
+  font-size: 28px;
+}
+
+.weekNav button:disabled {
+  opacity: 0.3;
+}
+
+.weekLabel {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.jump {
+  width: 100%;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.mapLegend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 20px;
+  border-color: var(--text);
+}
+
+.inspectorTitle {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.inspectorSets {
+  font-size: 15px;
+}
+
+.inspectorSets span {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.contributors {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.contributors li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.painNote {
+  padding: 10px 12px;
+  border-left: 3px solid #f97316;
+  border-radius: 8px;
+  background: rgb(249 115 22 / 0.08);
+  font-size: 14px;
+}
+
+.muscleRow .liftBody {
+  gap: 6px;
+}
+
+.statusTag {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.toggle input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { rankColor } from './constants'
 import styles from './common.module.css'
 
 export function BackHeader({ title, onBack, action }: { title: string; onBack: () => void; action?: ReactNode }) {
@@ -66,5 +67,15 @@ export function ProgressBar({ value, color = 'var(--accent)' }: { value: number;
         style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`, background: color }}
       />
     </div>
+  )
+}
+
+/** Rank chip in the tier's color (Beginner slate → Elite amber). */
+export function RankChip({ level, label }: { level: number; label: string }) {
+  const color = rankColor(level)
+  return (
+    <span className={styles.chip} style={{ color, border: `1px solid ${color}`, background: `${color}1f` }}>
+      {label}
+    </span>
   )
 }

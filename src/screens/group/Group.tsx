@@ -11,7 +11,7 @@ import { COLORS } from '../../ui/constants'
 import { LineChart, type Series } from '../../ui/LineChart'
 import styles from './group.module.css'
 
-const MEMBER_COLORS = [COLORS.accent, COLORS.blue, '#f97316', '#e879f9', '#22d3ee', COLORS.gold]
+const MEMBER_COLORS = [COLORS.accent, COLORS.blue, '#f97316', '#e879f9', '#22d3ee', COLORS.pr]
 
 const fmtDay = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })

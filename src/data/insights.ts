@@ -2,6 +2,7 @@ import { prTimeline, type PR, type TimelinePoint } from '../domain/prs'
 import { standingFor, type Sex, type Standing } from '../domain/standards'
 import { totalXp, xpStanding, type XpStanding } from '../domain/xp'
 import { weekStart } from '../domain/dates'
+import type { MuscleId } from '../domain/muscles'
 import type { ExerciseConfig } from '../domain/types'
 import type { AppData, AppIndex, IndexedLog } from './appData'
 
@@ -105,4 +106,22 @@ export function buildInsights(data: AppData, index: AppIndex): Insights {
     prsBySession,
     prsByLoggedExercise,
   }
+}
+
+/**
+ * A muscle's development rank = the best strength-standard rank among lifts that train it as a
+ * primary mover (falling back to secondary movers). Muscles with no ranked lift return null.
+ */
+export function muscleRanks(insights: Insights, index: AppIndex): Map<MuscleId, { level: number; lift: string }> {
+  const ranks = new Map<MuscleId, { level: number; lift: string; weight: number }>()
+  for (const e of insights.exercises) {
+    if (!e.standing || e.standing.level < 0) continue
+    for (const [muscle, weight] of Object.entries(index.weightsFor(e.config.id)) as [MuscleId, number][]) {
+      const current = ranks.get(muscle)
+      const better =
+        !current || weight > current.weight || (weight === current.weight && e.standing.level > current.level)
+      if (weight > 0 && better) ranks.set(muscle, { level: e.standing.level, lift: e.config.name, weight })
+    }
+  }
+  return new Map([...ranks].map(([m, r]) => [m, { level: r.level, lift: r.lift }]))
 }

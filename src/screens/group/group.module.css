@@ -10,9 +10,9 @@
   grid-template-rows: auto auto;
   column-gap: 10px;
   padding: 12px 14px;
-  border: 1px solid rgb(255 215 0 / 0.35);
+  border: 1px solid rgb(255 92 168 / 0.35);
   border-radius: 12px;
-  background: rgb(255 215 0 / 0.05);
+  background: rgb(255 92 168 / 0.05);
   font-size: 14px;
 }
 

@@ -3,16 +3,18 @@ import type { AppData, AppIndex } from '../../data/appData'
 import type { ExerciseInsight, Insights } from '../../data/insights'
 import { formatDuration, formatNumber, plural } from '../../domain/format'
 import { XP } from '../../domain/xp'
-import { Empty, ProgressBar, Section, Segmented } from '../../ui/common'
+import { Empty, ProgressBar, RankChip, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { Sparkline } from '../../ui/Sparkline'
 import { Body } from './Body'
 import { ExerciseDetail } from './ExerciseDetail'
+import { Muscles } from './Muscles'
 import { Standards } from './Standards'
 import styles from './progress.module.css'
 
 const VIEWS = [
   { id: 'lifts', label: 'Lifts' },
+  { id: 'muscles', label: 'Muscles' },
   { id: 'body', label: 'Body' },
   { id: 'standards', label: 'Standards' },
 ] as const
@@ -37,6 +39,7 @@ export default function Progress({ data, index, insights }: Props) {
     <div>
       <Segmented options={VIEWS} value={view} onChange={setView} />
       {view === 'lifts' && <Lifts insights={insights} onOpen={setExerciseId} />}
+      {view === 'muscles' && <Muscles data={data} index={index} insights={insights} />}
       {view === 'body' && <Body data={data} />}
       {view === 'standards' && <Standards data={data} index={index} insights={insights} onOpen={setExerciseId} />}
     </div>
@@ -157,7 +160,7 @@ function Lifts({ insights, onOpen }: { insights: Insights; onOpen: (id: number) 
                   {e.gain > 0 && <span className={styles.gain}> +{formatNumber(e.gain)}</span>}
                 </span>
                 <span className={styles.chips}>
-                  {e.standing && <span className={`${ui.chip} ${ui.chipLevel}`}>{e.standing.label}</span>}
+                  {e.standing && <RankChip level={e.standing.level} label={e.standing.label} />}
                   {e.prCount > 0 && <span className={`${ui.chip} ${ui.chipMuted}`}>{plural(e.prCount, 'PR')}</span>}
                 </span>
               </div>
