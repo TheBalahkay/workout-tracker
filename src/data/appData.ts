@@ -15,7 +15,7 @@ async function fetchAppData(profileId: string) {
       supabase
         .from('routines')
         .select(
-          'id, name, notes, rotation_position, routine_items(id, position, exercise_id, set_count, target_reps, superset_group)',
+          'id, name, notes, rotation_position, tags, routine_items(id, position, exercise_id, set_count, target_reps, superset_group)',
         )
         .eq('owner_id', profileId)
         .is('archived_at', null)
@@ -105,7 +105,7 @@ export function volumeSettings(data: AppData): VolumeSettings {
   return { ...DEFAULT_VOLUME_SETTINGS, ...prefs.volume }
 }
 
-const cacheKey = (profileId: string) => `iron.appData.v3.${profileId}`
+const cacheKey = (profileId: string) => `iron.appData.v4.${profileId}`
 
 function readCache(profileId: string): AppData | undefined {
   try {

@@ -7,6 +7,7 @@ import { buildInsights } from './data/insights'
 import { History } from './screens/History'
 import { More } from './screens/more/More'
 import { Today } from './screens/Today'
+import { SupportLink } from './ui/SupportLink'
 import { editSessionDraft, useDraft } from './workout/draft'
 import { flushOutbox, pendingCount } from './workout/save'
 import { Summary } from './workout/Summary'
@@ -126,6 +127,7 @@ function Shell({ profile, email }: { profile: Profile; email: string }) {
 
       <main className={styles.main}>
         <Suspense fallback={<p className={styles.placeholder}>Loading…</p>}>{renderTab()}</Suspense>
+        {!(tab === 'today' && draft && !result) && <SupportLink />}
       </main>
 
       <nav className={styles.tabbar} aria-label="Main">

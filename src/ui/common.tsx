@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { rankColor } from './constants'
+import { rankColor, WIP_TAGS } from './constants'
 import styles from './common.module.css'
 
 export function BackHeader({ title, onBack, action }: { title: string; onBack: () => void; action?: ReactNode }) {
@@ -76,6 +76,28 @@ export function RankChip({ level, label }: { level: number; label: string }) {
   return (
     <span className={styles.chip} style={{ color, border: `1px solid ${color}`, background: `${color}1f` }}>
       {label}
+    </span>
+  )
+}
+
+export function WipBadge() {
+  return (
+    <span className={`${styles.chip} ${styles.chipWip}`} title="Work in progress — this feature is still being shaped">
+      WIP
+    </span>
+  )
+}
+
+export function RoutineTags({ tags }: { tags: string[] }) {
+  if (!tags.length) return null
+  return (
+    <span className={styles.tagRow}>
+      {tags.map((t) => (
+        <span key={t} className={`${styles.chip} ${styles.tagChip}`}>
+          {t}
+        </span>
+      ))}
+      {tags.some((t) => WIP_TAGS.has(t)) && <WipBadge />}
     </span>
   )
 }

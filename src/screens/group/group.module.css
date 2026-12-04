@@ -125,3 +125,193 @@
   min-width: 0;
   font-size: 14px;
 }
+
+button.win,
+button.member,
+button.feedItem {
+  width: 100%;
+  text-align: left;
+}
+
+.sessionMeta {
+  margin: -8px 0 14px;
+  color: var(--muted);
+}
+
+.nameLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.liftHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.liftTitle {
+  flex: 1 1 100%;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.commentList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.comment {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-raised);
+  font-size: 15px;
+}
+
+.commentMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 13px;
+}
+
+.commentDelete {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.commentForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.commentInput {
+  min-height: 72px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.profileCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid rgb(200 241 53 / 0.4);
+  border-radius: 18px;
+  background: radial-gradient(140% 90% at 0% 0%, rgb(200 241 53 / 0.12), transparent 55%), var(--bg-raised);
+}
+
+.profileTop {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.levelKicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.levelBig {
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 0.85;
+}
+
+.profileStats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.profileStats strong {
+  color: var(--text);
+}
+
+.bio {
+  font-size: 15px;
+}
+
+.splitList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.splitItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgb(200 241 53 / 0.3);
+  border-radius: 12px;
+  background: var(--bg-raised);
+}
+
+.splitLetter {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.copied {
+  color: var(--success);
+  font-size: 14px;
+}
+
+.liftRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+}
+
+.liftRow .memberName {
+  flex: 1;
+  min-width: 0;
+}
+
+.liftScore {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}

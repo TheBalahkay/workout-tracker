@@ -88,6 +88,12 @@ on this network). The repo is already linked to the project.
   screens `progress/Muscles.tsx`, `more/Coach.tsx`, `more/Rehab.tsx`; `workout/RehabBlock.tsx`.
 - Health data (`pain_logs`, `rehab_tracks`, `rehab_logs`) is owner-only by RLS; `save_session` writes
   per-exercise pain and session rehab logs atomically. Never surface it in Group or shared views.
+- Social + content: `comments` (group-readable; author or workout owner deletes; `session_exercise_id`
+  deliberately has no FK because `save_session` replaces exercise rows), `resources` (admin-managed
+  library, More → Resources), `routines.tags` (WIP badge for `rehab` / `injury recovery`),
+  `profiles.bio` + `show_split` (profile pages in Group). Group feed shows the last 30 days.
+- Admins manage the invite list in-app (More → Invite friends); `members` has admin-only RLS.
+- Ko-fi `SupportLink` renders once in the app shell footer, hidden during an active workout.
 - Colors: rank tiers via `rankColor()` in `src/ui/constants.ts`; PRs use `--pr` (pink), not gold.
 - Formatting: Prettier (`npm run format`), no semicolons, single quotes, 120 columns.
 - After any schema change run `npm run db:types` to regenerate `src/lib/database.types.ts`.

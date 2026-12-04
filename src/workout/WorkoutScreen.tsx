@@ -6,6 +6,7 @@ import { plural } from '../domain/format'
 import { painNotes } from '../domain/pain'
 import { detectPRs, type PR } from '../domain/prs'
 import type { ExerciseLog } from '../domain/types'
+import { QuickExercise } from '../ui/QuickExercise'
 import { Stepper } from '../ui/Stepper'
 import { ExerciseCard } from './ExerciseCard'
 import { RehabBlock } from './RehabBlock'
@@ -50,6 +51,7 @@ function useElapsedMinutes(since: string) {
 export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
   const queryClient = useQueryClient()
   const [saving, setSaving] = useState(false)
+  const [creating, setCreating] = useState(false)
   const minutes = useElapsedMinutes(draft.startedAt)
   const doneSets = draft.exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0)
   const painWarnings = useMemo(() => {
@@ -211,6 +213,20 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
             </option>
           ))}
         </select>
+        {creating ? (
+          <QuickExercise
+            profileId={data.profile.id}
+            onCancel={() => setCreating(false)}
+            onCreated={(id) => {
+              addExercise(id)
+              setCreating(false)
+            }}
+          />
+        ) : (
+          <button type="button" className={styles.discard} onClick={() => setCreating(true)}>
+            + Create a new exercise
+          </button>
+        )}
 
         <button
           type="button"

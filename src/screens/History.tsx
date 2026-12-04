@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { AppData, AppIndex, Session } from '../data/appData'
 import { downloadCsv } from '../data/exportCsv'
+import { useGroupData } from '../data/groupData'
+import { Comments } from './group/Comments'
 import type { Insights } from '../data/insights'
 import { api, useApi } from '../data/mutations'
 import { addDays, localDate } from '../domain/dates'
@@ -143,6 +145,7 @@ function SessionDetail({
 }) {
   const remove = useApi(api.deleteSession)
   const tag = useApi(api.setPrExclusion)
+  const group = useGroupData()
   const bodyWeight = data.bodyWeights.find((b) => b.measured_on === session.performed_on)?.weight_lbs
 
   return (
@@ -227,6 +230,17 @@ function SessionDetail({
           )
         })}
       </div>
+
+      {group.data && (
+        <Comments
+          sessionId={session.id}
+          sessionOwnerId={data.profile.id}
+          comments={group.data.comments.filter((c) => c.session_id === session.id)}
+          me={data.profile.id}
+          names={new Map(group.data.profiles.map((p) => [p.id, p.display_name]))}
+          lifts={session.session_exercises.map((se) => ({ id: se.id, name: index.name(se.exercise_id) }))}
+        />
+      )}
     </div>
   )
 }

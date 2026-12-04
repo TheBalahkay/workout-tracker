@@ -41,6 +41,49 @@ export type Database = {
           },
         ]
       }
+      comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          session_exercise_id: string | null
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          session_exercise_id?: string | null
+          session_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          session_exercise_id?: string | null
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercise_settings: {
         Row: {
           cues: string | null
@@ -227,6 +270,7 @@ export type Database = {
       profiles: {
         Row: {
           auth_user_id: string | null
+          bio: string | null
           birth_year: number | null
           created_at: string
           display_name: string
@@ -236,10 +280,12 @@ export type Database = {
           is_admin: boolean
           preferences: NonNullable<Json>
           sex: string | null
+          show_split: boolean
         }
         ComputedFields: never
         Insert: {
           auth_user_id?: string | null
+          bio?: string | null
           birth_year?: number | null
           created_at?: string
           display_name: string
@@ -249,9 +295,11 @@ export type Database = {
           is_admin?: boolean
           preferences?: NonNullable<Json>
           sex?: string | null
+          show_split?: boolean
         }
         Update: {
           auth_user_id?: string | null
+          bio?: string | null
           birth_year?: number | null
           created_at?: string
           display_name?: string
@@ -261,6 +309,7 @@ export type Database = {
           is_admin?: boolean
           preferences?: NonNullable<Json>
           sex?: string | null
+          show_split?: boolean
         }
         Relationships: []
       }
@@ -386,6 +435,48 @@ export type Database = {
           },
         ]
       }
+      resources: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          kind: string
+          tags: string[]
+          title: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          kind?: string
+          tags?: string[]
+          title: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          kind?: string
+          tags?: string[]
+          title?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resources_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       routine_items: {
         Row: {
           exercise_id: number
@@ -445,6 +536,7 @@ export type Database = {
           notes: string | null
           owner_id: string
           rotation_position: number | null
+          tags: string[]
           updated_at: string
         }
         ComputedFields: never
@@ -457,6 +549,7 @@ export type Database = {
           notes?: string | null
           owner_id: string
           rotation_position?: number | null
+          tags?: string[]
           updated_at?: string
         }
         Update: {
@@ -468,6 +561,7 @@ export type Database = {
           notes?: string | null
           owner_id?: string
           rotation_position?: number | null
+          tags?: string[]
           updated_at?: string
         }
         Relationships: [

@@ -1,5 +1,7 @@
 import { resolveExercise } from '../domain/config'
-import { addDays, localDate } from '../domain/dates'
+import { addDays, localDate, weekStart } from '../domain/dates'
+import { standingFor, type Sex, type Standing } from '../domain/standards'
+import { totalXp, xpStanding, type XpStanding } from '../domain/xp'
 import { prTimeline, type PR } from '../domain/prs'
 import { computeStreak, type Streak } from '../domain/streak'
 import type { ExerciseLog } from '../domain/types'
@@ -102,11 +104,13 @@ export function buildGroupInsights(group: GroupData, data: AppData): GroupInsigh
       b.totalWorkouts - a.totalWorkouts,
   )
 
-  const feed = group.sessions.slice(0, 25).map((session) => ({
-    session,
-    name: names.get(session.profile_id) ?? '?',
-    prCount: prsBySessionDay.get(`${session.profile_id}|${session.performed_on}`) ?? 0,
-  }))
+  const feed = group.sessions
+    .filter((s) => s.performed_on > monthAgo)
+    .map((session) => ({
+      session,
+      name: names.get(session.profile_id) ?? '?',
+      prCount: prsBySessionDay.get(`${session.profile_id}|${session.performed_on}`) ?? 0,
+    }))
 
   const totalLogs = (byMember: Map<string, ExerciseLog[]>) => [...byMember.values()].reduce((n, l) => n + l.length, 0)
   const popularExercises = [...logs.entries()]
@@ -114,4 +118,66 @@ export function buildGroupInsights(group: GroupData, data: AppData): GroupInsigh
     .map(([id]) => id)
 
   return { members, wins, feed, logs, popularExercises }
+}
+
+export interface MemberSummary {
+  level: XpStanding
+  workouts: number
+  prs: number
+  topLifts: { exerciseId: number; name: string; e1rm: number; standing: Standing | null }[]
+}
+
+/** Level, PRs and best lifts for one member, computed from the shared group data. */
+export function memberSummary(group: GroupData, data: AppData, memberId: string): MemberSummary {
+  const exercises = new Map(data.exercises.map((e) => [e.id, e]))
+  const profile = group.profiles.find((p) => p.id === memberId)
+  const sex: Sex = profile?.sex === 'female' ? 'female' : 'male'
+  const bodyWeight = group.bodyWeights.find((b) => b.profile_id === memberId)?.weight_lbs ?? null
+  const sessions = group.sessions.filter((s) => s.profile_id === memberId)
+
+  let prs = 0
+  const lifts: MemberSummary['topLifts'] = []
+  const byExercise = new Map<number, ExerciseLog[]>()
+  for (const s of [...sessions].reverse()) {
+    for (const se of s.session_exercises) {
+      const list = byExercise.get(se.exercise_id) ?? []
+      list.push({
+        exerciseId: se.exercise_id,
+        performedOn: s.performed_on,
+        sets: se.sets.map((x) => ({ reps: x.reps, weight: x.weight, durationSec: x.duration_sec })),
+        excludedReason: se.pr_excluded_reason,
+      })
+      byExercise.set(se.exercise_id, list)
+    }
+  }
+  for (const [id, logs] of byExercise) {
+    const exercise = exercises.get(id)
+    if (!exercise) continue
+    const timeline = prTimeline(resolveExercise(exercise), logs)
+    prs += timeline.filter((t) => t.prs.length).length
+    const e1rm = Math.max(0, ...timeline.filter((t) => t.eligible).map((t) => t.bests.e1rm))
+    if (e1rm > 0) {
+      lifts.push({
+        exerciseId: id,
+        name: exercise.name,
+        e1rm,
+        standing: bodyWeight ? standingFor(exercise.name, sex, bodyWeight, e1rm) : null,
+      })
+    }
+  }
+  lifts.sort((a, b) => (b.standing?.level ?? -2) - (a.standing?.level ?? -2) || b.e1rm - a.e1rm)
+
+  const sets = sessions.reduce((n, s) => n + s.session_exercises.reduce((m, se) => m + se.sets.length, 0), 0)
+  const perWeek = new Map<string, Set<string>>()
+  for (const s of sessions) {
+    const wk = weekStart(s.performed_on)
+    perWeek.set(wk, (perWeek.get(wk) ?? new Set()).add(s.performed_on))
+  }
+  const streakWeeks = [...perWeek.values()].filter((d) => d.size >= 2).length
+  return {
+    level: xpStanding(totalXp({ sets, workouts: sessions.length, prs, streakWeeks })),
+    workouts: sessions.length,
+    prs,
+    topLifts: lifts.slice(0, 6),
+  }
 }

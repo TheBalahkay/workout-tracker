@@ -1,0 +1,155 @@
+import { useMemo } from 'react'
+import type { AppData } from '../../data/appData'
+import type { GroupData } from '../../data/groupData'
+import { memberSummary, type GroupInsights } from '../../data/groupInsights'
+import { api, useApi } from '../../data/mutations'
+import { formatNumber, plural } from '../../domain/format'
+import { BackHeader, Empty, ProgressBar, RankChip, RoutineTags, Section } from '../../ui/common'
+import ui from '../../ui/common.module.css'
+import styles from './group.module.css'
+
+interface Props {
+  memberId: string
+  group: GroupData
+  insights: GroupInsights
+  data: AppData
+  onBack: () => void
+  onOpenSession: (sessionId: string) => void
+}
+
+export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSession }: Props) {
+  const profile = group.profiles.find((p) => p.id === memberId)
+  const member = insights.members.find((m) => m.id === memberId)
+  const summary = useMemo(() => memberSummary(group, data, memberId), [group, data, memberId])
+  const copy = useApi(api.saveRoutine)
+  const exerciseName = new Map(data.exercises.map((e) => [e.id, e.name]))
+  const isMe = memberId === data.profile.id
+
+  if (!profile) return <Empty>Profile not found.</Empty>
+
+  const routines = group.routines.filter((r) => r.owner_id === memberId)
+  const split = routines
+    .filter((r) => r.rotation_position !== null)
+    .sort((a, b) => a.rotation_position! - b.rotation_position!)
+  const showSplit = profile.show_split || isMe
+  const recent = insights.feed.filter((f) => f.session.profile_id === memberId).slice(0, 8)
+  const commentCount = (id: string) => group.comments.filter((c) => c.session_id === id).length
+
+  return (
+    <div>
+      <BackHeader title={profile.display_name} onBack={onBack} />
+
+      <section className={styles.profileCard}>
+        <div className={styles.profileTop}>
+          <div>
+            <p className={styles.levelKicker}>Level</p>
+            <p className={styles.levelBig}>{summary.level.level}</p>
+          </div>
+          <div className={styles.profileStats}>
+            <span>
+              <strong>{summary.workouts}</strong> workouts
+            </span>
+            <span>
+              <strong>{summary.prs}</strong> PRs
+            </span>
+            <span>
+              <strong>{member?.streak.current ?? 0}</strong> week streak
+            </span>
+          </div>
+        </div>
+        <ProgressBar value={summary.level.progress} />
+        {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
+        {isMe && !profile.bio && <p className={ui.muted}>Add a bio in More → Profile.</p>}
+      </section>
+
+      {showSplit && (
+        <Section title={isMe && !profile.show_split ? 'Current split (hidden from friends)' : 'Current split'}>
+          {split.length === 0 && <Empty>No split set up yet.</Empty>}
+          <ol className={styles.splitList}>
+            {split.map((r, i) => (
+              <li key={r.id} className={styles.splitItem}>
+                <span className={styles.splitLetter}>{String.fromCharCode(65 + i)}</span>
+                <div className={styles.feedBody}>
+                  <p>
+                    <strong>{r.name}</strong> <RoutineTags tags={r.tags} />
+                  </p>
+                  <p className={ui.muted}>
+                    {r.routine_items.map((it) => `${exerciseName.get(it.exercise_id)} ${it.set_count}×`).join(' · ')}
+                  </p>
+                </div>
+                {!isMe && (
+                  <button
+                    type="button"
+                    className={ui.secondary}
+                    disabled={copy.isPending}
+                    onClick={() =>
+                      copy.mutate([
+                        {
+                          name: `${r.name} (from ${profile.display_name})`,
+                          notes: r.notes,
+                          tags: r.tags,
+                          forked_from: r.id,
+                          items: r.routine_items.map(({ exercise_id, set_count, target_reps, superset_group }) => ({
+                            exercise_id,
+                            set_count,
+                            target_reps,
+                            superset_group,
+                          })),
+                        },
+                      ])
+                    }
+                  >
+                    Copy
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+          {copy.isSuccess && <p className={styles.copied}>Copied to your routines (More → Routines).</p>}
+        </Section>
+      )}
+
+      <Section title="Best lifts">
+        {summary.topLifts.length === 0 && <Empty>No weighted lifts logged yet.</Empty>}
+        <div className={ui.list}>
+          {summary.topLifts.map((l) => (
+            <div key={l.exerciseId} className={styles.liftRow}>
+              <span className={styles.memberName}>{l.name}</span>
+              {l.standing ? (
+                <RankChip level={l.standing.level} label={l.standing.label} />
+              ) : (
+                <span className={ui.muted}>Unranked</span>
+              )}
+              <span className={styles.liftScore}>{formatNumber(Math.round(l.e1rm))}</span>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Last 30 days">
+        {recent.length === 0 && <Empty>No workouts in the last 30 days.</Empty>}
+        <div className={ui.list}>
+          {recent.map(({ session, prCount }) => (
+            <button
+              key={session.id}
+              type="button"
+              className={styles.feedItem}
+              onClick={() => onOpenSession(session.id)}
+            >
+              <div className={styles.feedBody}>
+                <p>
+                  <strong>{session.routine?.name ?? 'Workout'}</strong>
+                </p>
+                <p className={ui.muted}>
+                  {session.performed_on} · {plural(session.session_exercises.length, 'exercise')}
+                  {commentCount(session.id) > 0 && ` · ${plural(commentCount(session.id), 'comment')}`}
+                </p>
+              </div>
+              {prCount > 0 && <span className={`${ui.chip} ${ui.chipPr}`}>{prCount} PR</span>}
+            </button>
+          ))}
+        </div>
+      </Section>
+    </div>
+  )
+}

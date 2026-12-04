@@ -18,6 +18,7 @@ export interface RoutineItemInput {
 export interface RoutineInput {
   id?: string
   name: string
+  tags?: string[]
   notes?: string | null
   forked_from?: string | null
   items: RoutineItemInput[]
@@ -56,6 +57,22 @@ export const api = {
     await check(supabase.from('profiles').update(patch).eq('id', id))
   },
   /** Invite list, marking who has signed in at least once. */
+  async addComment(row: TablesInsert<'comments'>) {
+    await check(supabase.from('comments').insert(row))
+  },
+  async deleteComment(id: string) {
+    await check(supabase.from('comments').delete().eq('id', id))
+  },
+  async listResources() {
+    const { data } = await check(supabase.from('resources').select('*').order('created_at', { ascending: false }))
+    return data!
+  },
+  async addResource(row: TablesInsert<'resources'>) {
+    await check(supabase.from('resources').insert(row))
+  },
+  async deleteResource(id: string) {
+    await check(supabase.from('resources').delete().eq('id', id))
+  },
   async listMembers() {
     const [members, profiles] = await Promise.all([
       check(supabase.from('members').select('email, added_at').order('added_at')),
@@ -102,6 +119,7 @@ export function useApi<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['appData'] })
       void queryClient.invalidateQueries({ queryKey: ['group'] })
+      void queryClient.invalidateQueries({ queryKey: ['resources'] })
     },
   })
 }

@@ -7,8 +7,8 @@ export interface GroupSession extends Session {
 }
 
 async function fetchGroupData() {
-  const [profiles, sessions, routines, bodyWeights] = await Promise.all([
-    supabase.from('profiles').select('id, display_name, sex'),
+  const [profiles, sessions, routines, bodyWeights, comments] = await Promise.all([
+    supabase.from('profiles').select('id, display_name, sex, bio, show_split, created_at'),
     supabase
       .from('sessions')
       .select(
@@ -19,15 +19,18 @@ async function fetchGroupData() {
       .order('performed_on', { ascending: false }),
     supabase
       .from('routines')
-      .select('id, owner_id, name, notes, routine_items(position, exercise_id, set_count, target_reps, superset_group)')
+      .select(
+        'id, owner_id, name, notes, rotation_position, tags, routine_items(position, exercise_id, set_count, target_reps, superset_group)',
+      )
       .is('archived_at', null)
       .order('name'),
     supabase
       .from('body_weights')
       .select('profile_id, measured_on, weight_lbs')
       .order('measured_on', { ascending: false }),
+    supabase.from('comments').select('*').order('created_at'),
   ])
-  for (const r of [profiles, sessions, routines, bodyWeights]) if (r.error) throw r.error
+  for (const r of [profiles, sessions, routines, bodyWeights, comments]) if (r.error) throw r.error
   return {
     profiles: profiles.data!,
     sessions: sessions.data as unknown as GroupSession[],
@@ -36,10 +39,13 @@ async function fetchGroupData() {
       routine_items: [...r.routine_items].sort((a, b) => a.position - b.position),
     })),
     bodyWeights: bodyWeights.data!,
+    comments: comments.data!,
   }
 }
 
 export type GroupData = Awaited<ReturnType<typeof fetchGroupData>>
+export type Comment = GroupData['comments'][number]
+export type GroupProfile = GroupData['profiles'][number]
 
 /** Everyone's training — for the Group tab and copying friends' routines. Small group, so one fetch. */
 export function useGroupData(enabled = true) {

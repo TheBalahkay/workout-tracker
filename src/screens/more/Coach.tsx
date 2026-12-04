@@ -12,7 +12,6 @@ import type { Insights } from '../../data/insights'
 import { localDate } from '../../domain/dates'
 import { BackHeader, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
-import { SupportLink } from '../../ui/SupportLink'
 import styles from './more.module.css'
 
 const GEMINI_URL = 'https://gemini.google.com/app'
@@ -116,8 +115,6 @@ export function Coach({ data, index, insights, onBack }: Props) {
           onFocus={(e) => e.target.select()}
         />
       </Section>
-
-      <SupportLink />
     </div>
   )
 }

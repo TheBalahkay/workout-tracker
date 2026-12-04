@@ -9,6 +9,8 @@ import { Empty, Section } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { COLORS } from '../../ui/constants'
 import { LineChart, type Series } from '../../ui/LineChart'
+import { ProfilePage } from './ProfilePage'
+import { SessionView } from './SessionView'
 import styles from './group.module.css'
 
 const MEMBER_COLORS = [COLORS.accent, COLORS.blue, '#f97316', '#e879f9', '#22d3ee', COLORS.pr]
@@ -21,9 +23,47 @@ export default function Group({ data }: { data: AppData }) {
   const insights = useMemo(() => (group.data ? buildGroupInsights(group.data, data) : null), [group.data, data])
   const exerciseNames = useMemo(() => new Map(data.exercises.map((e) => [e.id, e.name])), [data.exercises])
   const [picked, setPicked] = useState<number | null>(null)
+  const [view, setView] = useState<{ kind: 'session' | 'profile'; id: string } | null>(null)
 
   if (group.isPending) return <p className={ui.muted}>Loading the crew…</p>
-  if (!insights) return <Empty>Couldn’t load the group. Check your connection.</Empty>
+  if (!insights || !group.data) return <Empty>Couldn’t load the group. Check your connection.</Empty>
+
+  const openSession = (id: string) => {
+    setView({ kind: 'session', id })
+    window.scrollTo({ top: 0 })
+  }
+  const openProfile = (id: string) => {
+    setView({ kind: 'profile', id })
+    window.scrollTo({ top: 0 })
+  }
+  const viewed = view?.kind === 'session' ? group.data.sessions.find((s) => s.id === view.id) : null
+  if (viewed) {
+    return (
+      <SessionView
+        session={viewed}
+        group={group.data}
+        insights={insights}
+        data={data}
+        onBack={() => setView(null)}
+        onOpenProfile={openProfile}
+      />
+    )
+  }
+  if (view?.kind === 'profile') {
+    return (
+      <ProfilePage
+        memberId={view.id}
+        group={group.data}
+        insights={insights}
+        data={data}
+        onBack={() => setView(null)}
+        onOpenSession={openSession}
+      />
+    )
+  }
+  const commentCount = (sessionId: string) => group.data.comments.filter((c) => c.session_id === sessionId).length
+  const sessionFor = (memberId: string, date: string) =>
+    group.data.sessions.find((s) => s.profile_id === memberId && s.performed_on === date)?.id
 
   const exerciseId = picked ?? insights.popularExercises[0] ?? null
   const colorOf = new Map(insights.members.map((m, i) => [m.id, MEMBER_COLORS[i % MEMBER_COLORS.length]]))
@@ -37,7 +77,15 @@ export default function Group({ data }: { data: AppData }) {
         ) : (
           <div className={styles.wins}>
             {insights.wins.map((w) => (
-              <div key={`${w.memberId}-${w.exercise}-${w.date}`} className={styles.win}>
+              <button
+                key={`${w.memberId}-${w.exercise}-${w.date}`}
+                type="button"
+                className={styles.win}
+                onClick={() => {
+                  const id = sessionFor(w.memberId, w.date)
+                  if (id) openSession(id)
+                }}
+              >
                 <span className={`${ui.chip} ${ui.chipPr}`}>PR</span>
                 <span className={styles.winName}>{w.name}</span>
                 <span>{w.exercise}</span>
@@ -51,7 +99,7 @@ export default function Group({ data }: { data: AppData }) {
                         ? ' lbs'
                         : ''}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
         )}
@@ -60,7 +108,12 @@ export default function Group({ data }: { data: AppData }) {
       <Section title="Streaks · 2+ sessions a week">
         <div className={ui.list}>
           {insights.members.map((m, i) => (
-            <div key={m.id} className={`${styles.member} ${m.id === me ? styles.me : ''}`}>
+            <button
+              key={m.id}
+              type="button"
+              className={`${styles.member} ${m.id === me ? styles.me : ''}`}
+              onClick={() => openProfile(m.id)}
+            >
               <span className={styles.rankNo}>{i + 1}</span>
               <span className={styles.dot} style={{ background: colorOf.get(m.id) }} />
               <span className={styles.memberName}>{m.name}</span>
@@ -68,7 +121,7 @@ export default function Group({ data }: { data: AppData }) {
                 {m.streak.thisWeek}/2 this week · {plural(m.workoutsThisMonth, 'workout')} / 30d
               </span>
               <span className={styles.streakNo}>{m.streak.current}</span>
-            </div>
+            </button>
           ))}
         </div>
       </Section>
@@ -97,10 +150,11 @@ export default function Group({ data }: { data: AppData }) {
         <Compare byMember={insights.logs.get(exerciseId)} members={insights.members} colorOf={colorOf} />
       )}
 
-      <Section title="Recent activity">
+      <Section title="Last 30 days">
+        {insights.feed.length === 0 && <Empty>No workouts in the last 30 days.</Empty>}
         <div className={ui.list}>
           {insights.feed.map(({ session, name, prCount }) => (
-            <div key={session.id} className={styles.feedItem}>
+            <button key={session.id} type="button" className={styles.feedItem} onClick={() => openSession(session.id)}>
               <span className={styles.dot} style={{ background: colorOf.get(session.profile_id) }} />
               <div className={styles.feedBody}>
                 <p>
@@ -108,10 +162,11 @@ export default function Group({ data }: { data: AppData }) {
                 </p>
                 <p className={ui.muted}>
                   {fmtDay(session.performed_on)} · {plural(session.session_exercises.length, 'exercise')}
+                  {commentCount(session.id) > 0 && ` · ${plural(commentCount(session.id), 'comment')}`}
                 </p>
               </div>
               {prCount > 0 && <span className={`${ui.chip} ${ui.chipPr}`}>{prCount} PR</span>}
-            </div>
+            </button>
           ))}
         </div>
       </Section>

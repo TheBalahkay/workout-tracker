@@ -4,7 +4,7 @@ import type { Json } from '../../lib/database.types'
 import { api, useApi } from '../../data/mutations'
 import { localDate } from '../../domain/dates'
 import { BODY_AREAS, REHAB_TEMPLATES, rehabSuggestion, type BodyArea, type RehabStep } from '../../domain/rehab'
-import { BackHeader, Empty, Section } from '../../ui/common'
+import { BackHeader, Empty, Section, WipBadge } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { PAIN_DISCLAIMER, PainPicker } from '../../ui/PainPicker'
 import styles from './more.module.css'
@@ -42,7 +42,10 @@ export function Rehab({ data, onBack }: Props) {
           </button>
         }
       />
-      <p className={styles.hint}>Private to you — friends never see rehab or pain data.</p>
+      <p className={styles.hint}>
+        <WipBadge /> Rehab is a work in progress — the ladders are placeholders we’re still shaping. Private to you;
+        friends never see rehab or pain data. You can also tag any routine “rehab” to build a full rehab session.
+      </p>
       <Section title="Your tracks">
         {data.rehabTracks.length === 0 && (
           <Empty>No rehab tracks yet. Start one for a body part that needs care.</Empty>

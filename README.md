@@ -27,13 +27,15 @@ If you sign in with an email that isn't on the list, you'll see a message saying
 - **Progress:** XP and levels, a chart per lift with PRs and a trend line, Beginner-to-Elite strength ranks, body weight, and a BMR/BMI calculator.
 - **Muscles:** weekly sets per muscle measured against a minimum dose, plus a front/back body map you can view by volume or by rank.
 - **PR controls:** mark an old PR as "not counted" (bad form, pre-injury) or start a fresh baseline from a date.
-- **Group:** wins this week, streaks, leaderboards, a comparison chart, and an activity feed.
+- **Group:** wins this week, streaks, leaderboards, a comparison chart, and the last 30 days of activity. Tap a workout to see it and leave a comment; tap a person to see their profile, level, best lifts, and current split (and copy their routines).
+- **Routines:** build your split, tag routines (rehab, arm specialization, and so on), and create new exercises on the spot.
+- **Resources:** a curated list of videos and articles. Admins add them from the app.
 - **Pain & rehab:** rate discomfort per exercise and get a heads-up when a pattern shows up. Rehab ladders slot into your workouts as a warm-up or finisher.
 - **Coach with Gemini:** builds a coaching prompt from your training, copies it, and opens Gemini.
 
 ## Privacy
 
-- **Visible to the group:** your workouts, PRs, routines, and body weight. That's what powers the Group tab.
+- **Visible to the group:** your workouts, PRs, routines, body weight, profile bio, and comments. That's what powers the Group tab.
 - **Visible only to you:** pain ratings, rehab tracks, and rehab logs. The database enforces this (row-level security), so it's not just hidden in the UI. Friends can't read it even if they go looking.
 - **Never leaves your phone without you:** the Gemini prompt. The app copies it, and nothing is sent until you paste it somewhere.
 
