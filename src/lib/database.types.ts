@@ -96,6 +96,7 @@ export type Database = {
           cues: string | null
           id: number
           muscle_groups: string[]
+          muscle_weights: Json | null
           name: string
           target_reps: number | null
           unit: string
@@ -110,6 +111,7 @@ export type Database = {
           cues?: string | null
           id?: never
           muscle_groups?: string[]
+          muscle_weights?: Json | null
           name: string
           target_reps?: number | null
           unit?: string
@@ -123,6 +125,7 @@ export type Database = {
           cues?: string | null
           id?: never
           muscle_groups?: string[]
+          muscle_weights?: Json | null
           name?: string
           target_reps?: number | null
           unit?: string
@@ -154,6 +157,62 @@ export type Database = {
         }
         Relationships: []
       }
+      pain_logs: {
+        Row: {
+          created_at: string
+          exercise_id: number
+          id: string
+          logged_on: string
+          note: string | null
+          profile_id: string
+          rating: number
+          session_exercise_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exercise_id: number
+          id: string
+          logged_on: string
+          note?: string | null
+          profile_id: string
+          rating: number
+          session_exercise_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          exercise_id?: number
+          id?: string
+          logged_on?: string
+          note?: string | null
+          profile_id?: string
+          rating?: number
+          session_exercise_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pain_logs_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pain_logs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pain_logs_session_exercise_id_fkey"
+            columns: ["session_exercise_id"]
+            isOneToOne: false
+            referencedRelation: "session_exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           auth_user_id: string | null
@@ -164,6 +223,7 @@ export type Database = {
           height_in: number | null
           id: string
           is_admin: boolean
+          preferences: NonNullable<Json>
           sex: string | null
         }
         ComputedFields: never
@@ -176,6 +236,7 @@ export type Database = {
           height_in?: number | null
           id?: string
           is_admin?: boolean
+          preferences?: NonNullable<Json>
           sex?: string | null
         }
         Update: {
@@ -187,9 +248,132 @@ export type Database = {
           height_in?: number | null
           id?: string
           is_admin?: boolean
+          preferences?: NonNullable<Json>
           sex?: string | null
         }
         Relationships: []
+      }
+      rehab_logs: {
+        Row: {
+          completed: boolean
+          created_at: string
+          id: string
+          logged_on: string
+          note: string | null
+          pain: number | null
+          profile_id: string
+          session_id: string | null
+          step_index: number
+          track_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          id: string
+          logged_on: string
+          note?: string | null
+          pain?: number | null
+          profile_id: string
+          session_id?: string | null
+          step_index: number
+          track_id: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          id?: string
+          logged_on?: string
+          note?: string | null
+          pain?: number | null
+          profile_id?: string
+          session_id?: string | null
+          step_index?: number
+          track_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rehab_logs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rehab_logs_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rehab_logs_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "rehab_tracks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rehab_tracks: {
+        Row: {
+          archived_at: string | null
+          baseline_pain: number | null
+          body_area: string
+          created_at: string
+          current_step: number
+          equipment: string | null
+          id: string
+          integration: string
+          profile_id: string
+          routine_ids: string[]
+          started_on: string
+          steps: NonNullable<Json>
+          template_key: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          baseline_pain?: number | null
+          body_area: string
+          created_at?: string
+          current_step?: number
+          equipment?: string | null
+          id?: string
+          integration?: string
+          profile_id: string
+          routine_ids?: string[]
+          started_on?: string
+          steps?: NonNullable<Json>
+          template_key?: string | null
+          title: string
+        }
+        Update: {
+          archived_at?: string | null
+          baseline_pain?: number | null
+          body_area?: string
+          created_at?: string
+          current_step?: number
+          equipment?: string | null
+          id?: string
+          integration?: string
+          profile_id?: string
+          routine_ids?: string[]
+          started_on?: string
+          steps?: NonNullable<Json>
+          template_key?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rehab_tracks_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       routine_items: {
         Row: {

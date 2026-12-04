@@ -92,3 +92,27 @@ Strength standards, Learn + BMR calculator.
 
 Deferred: Cardio — to be redesigned as its own section later. Keep the data model open to
 non-strength activity types.
+
+## v2 roadmap (decided with owner, from a Gemini-drafted spec)
+
+Build order — cheapest wins first:
+1. Gemini export: coaching prompt presets + date window, copy to clipboard + open gemini.google.com,
+   preview with manual copy fallback, `.md`/`.csv` download. No BYOK API key (XSS risk).
+2. Fractional volume / minimum viable dose (MVD): canonical muscle taxonomy; per-exercise muscle
+   contributions (default: first listed muscle 1.0, others 0.5; editable); weekly fractional sets +
+   sessions hit per muscle; defaults MVD 4.0 and heavy 14.0 sets/week, configurable; optional
+   "hard sets only" filter via RIR <= 3 (app logs RIR, not RPE).
+3. 5-tier rank colors (Beginner #94A3B8, Novice #10B981, Intermediate #3B82F6, Advanced #A855F7,
+   Elite #F59E0B — PR markers must move off gold) + front/back SVG body heatmap
+   (rank mode / weekly MVD mode, tap a muscle for details).
+4. Rehab + pain: placeholder built-in ladders (Lower Back, Knee) written in our own words from
+   general principles — never copy or attribute creator programs — plus custom ladders; refined
+   together with the owner later. Pain is OBSERVATIONAL, never diagnostic: optional 0–10 pain
+   rating per logged exercise; surface patterns ("pain logged the last 2 times on X / on exercises
+   hitting muscle Y — consider form changes, a lighter rehab block, or swapping the exercise").
+   Always show a not-medical-advice note.
+   PRIVACY: rehab and pain data are owner-only (separate tables, owner-only RLS — unlike workouts,
+   which the group can read). Future: optional sharing with selected friends.
+5. Ko-fi support link in secondary places only. No ads, no feature gating, ever.
+Later / maybe a companion app: pixel avatar (start with a simple programmatic placeholder),
+derived STR/VIT/BAL/RES stats that extend the existing XP/levels, quests, streak shields.

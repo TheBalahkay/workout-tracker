@@ -9,4 +9,4 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
   auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
 })
 
-export const appUrl = new URL(import.meta.env.BASE_URL, window.location.origin).href
+export const appUrl = () => new URL(import.meta.env.BASE_URL, window.location.origin).href

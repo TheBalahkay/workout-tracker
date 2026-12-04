@@ -2,38 +2,47 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { resolveExercise } from '../domain/config'
 import type { ExerciseConfig, ExerciseLog } from '../domain/types'
+import { muscleWeights, type MuscleWeights } from '../domain/muscles'
+import type { RehabStep } from '../domain/rehab'
+import { DEFAULT_VOLUME_SETTINGS, type VolumeEntry, type VolumeSettings } from '../domain/volume'
 
 async function fetchAppData(profileId: string) {
-  const [profile, exercises, settings, routines, sessions, bodyWeights] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', profileId).single(),
-    supabase.from('exercises').select('*').order('name'),
-    supabase.from('exercise_settings').select('*').eq('profile_id', profileId),
-    supabase
-      .from('routines')
-      .select(
-        'id, name, notes, rotation_position, routine_items(id, position, exercise_id, set_count, target_reps, superset_group)',
-      )
-      .eq('owner_id', profileId)
-      .is('archived_at', null)
-      .order('rotation_position', { nullsFirst: false })
-      .order('name'),
-    supabase
-      .from('sessions')
-      .select(
-        'id, routine_id, performed_on, started_at, finished_at, notes, routine:routines(name), ' +
-          'session_exercises(id, position, exercise_id, superset_group, notes, pr_excluded_reason, ' +
-          'sets(id, set_number, reps, weight, rir, duration_sec))',
-      )
-      .eq('profile_id', profileId)
-      .order('performed_on', { ascending: false }),
-    supabase
-      .from('body_weights')
-      .select('measured_on, weight_lbs')
-      .eq('profile_id', profileId)
-      .order('measured_on', { ascending: false }),
-  ])
+  const [profile, exercises, settings, routines, sessions, bodyWeights, painLogs, rehabTracks, rehabLogs] =
+    await Promise.all([
+      supabase.from('profiles').select('*').eq('id', profileId).single(),
+      supabase.from('exercises').select('*').order('name'),
+      supabase.from('exercise_settings').select('*').eq('profile_id', profileId),
+      supabase
+        .from('routines')
+        .select(
+          'id, name, notes, rotation_position, routine_items(id, position, exercise_id, set_count, target_reps, superset_group)',
+        )
+        .eq('owner_id', profileId)
+        .is('archived_at', null)
+        .order('rotation_position', { nullsFirst: false })
+        .order('name'),
+      supabase
+        .from('sessions')
+        .select(
+          'id, routine_id, performed_on, started_at, finished_at, notes, routine:routines(name), ' +
+            'session_exercises(id, position, exercise_id, superset_group, notes, pr_excluded_reason, ' +
+            'sets(id, set_number, reps, weight, rir, duration_sec))',
+        )
+        .eq('profile_id', profileId)
+        .order('performed_on', { ascending: false }),
+      supabase
+        .from('body_weights')
+        .select('measured_on, weight_lbs')
+        .eq('profile_id', profileId)
+        .order('measured_on', { ascending: false }),
+      // Health data below is owner-only by row-level security; never shown to the group.
+      supabase.from('pain_logs').select('*').eq('profile_id', profileId).order('logged_on', { ascending: false }),
+      supabase.from('rehab_tracks').select('*').eq('profile_id', profileId).is('archived_at', null).order('created_at'),
+      supabase.from('rehab_logs').select('*').eq('profile_id', profileId).order('logged_on', { ascending: false }),
+    ])
 
-  for (const r of [profile, exercises, settings, routines, sessions, bodyWeights]) if (r.error) throw r.error
+  for (const r of [profile, exercises, settings, routines, sessions, bodyWeights, painLogs, rehabTracks, rehabLogs])
+    if (r.error) throw r.error
 
   return {
     profile: profile.data!,
@@ -50,6 +59,9 @@ async function fetchAppData(profileId: string) {
         .map((se) => ({ ...se, sets: [...se.sets].sort((a, b) => a.set_number - b.set_number) })),
     })),
     bodyWeights: bodyWeights.data!,
+    painLogs: painLogs.data!,
+    rehabTracks: rehabTracks.data!.map((t) => ({ ...t, steps: t.steps as unknown as RehabStep[] })),
+    rehabLogs: rehabLogs.data!,
   }
 }
 
@@ -86,8 +98,14 @@ export function activeExercises(data: AppData) {
   return data.exercises.filter((e) => !e.archived_at)
 }
 export type Routine = AppData['routines'][number]
+export type RehabTrack = AppData['rehabTracks'][number]
 
-const cacheKey = (profileId: string) => `iron.appData.v2.${profileId}`
+export function volumeSettings(data: AppData): VolumeSettings {
+  const prefs = (data.profile.preferences ?? {}) as { volume?: Partial<VolumeSettings> }
+  return { ...DEFAULT_VOLUME_SETTINGS, ...prefs.volume }
+}
+
+const cacheKey = (profileId: string) => `iron.appData.v3.${profileId}`
 
 function readCache(profileId: string): AppData | undefined {
   try {
@@ -136,8 +154,23 @@ export function buildIndex(data: AppData) {
     }
   }
 
+  const weights = new Map<number, MuscleWeights>(data.exercises.map((e) => [e.id, muscleWeights(e)]))
+  const volumeEntries: VolumeEntry[] = data.sessions.flatMap((s) =>
+    s.session_exercises.map((se) => ({
+      performedOn: s.performed_on,
+      exerciseId: se.exercise_id,
+      exerciseName: exercisesById.get(se.exercise_id)?.name ?? '?',
+      sets: se.sets.map((x) => ({ rir: x.rir })),
+    })),
+  )
+
   return {
     exercisesById,
+    volumeEntries,
+    weightsFor: (exerciseId: number): MuscleWeights => weights.get(exerciseId) ?? {},
+    /** Dates an exercise was performed, most recent first. */
+    performedDates: (exerciseId: number) => (historyByExercise.get(exerciseId) ?? []).map((l) => l.performedOn),
+    name: (exerciseId: number) => exercisesById.get(exerciseId)?.name ?? 'Unknown exercise',
     config(exerciseId: number, routineTargetReps?: number | null): ExerciseConfig | null {
       const e = exercisesById.get(exerciseId)
       return e ? resolveExercise(e, settingsById.get(exerciseId), routineTargetReps) : null

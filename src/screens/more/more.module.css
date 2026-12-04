@@ -190,3 +190,26 @@
   margin: 4px 0 0;
   font-size: 14px;
 }
+
+.bigLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  text-decoration: none;
+  font-size: 17px;
+}
+
+.ok {
+  color: var(--success);
+  font-size: 14px;
+}
+
+.preview {
+  min-height: 280px;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  resize: vertical;
+}

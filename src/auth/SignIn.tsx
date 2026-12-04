@@ -11,7 +11,7 @@ export function SignIn({ error }: { error: string | null }) {
     setFailure(null)
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: appUrl },
+      options: { redirectTo: appUrl() },
     })
     if (error) {
       setFailure(error.message)

@@ -4,29 +4,35 @@ import { api, useApi } from '../../data/mutations'
 import { supabase } from '../../lib/supabase'
 import { BackHeader, Section } from '../../ui/common'
 import ui from '../../ui/common.module.css'
+import type { Insights } from '../../data/insights'
+import { SupportLink } from '../../ui/SupportLink'
+import { Coach } from './Coach'
 import { Exercises } from './Exercises'
 import { Learn } from './Learn'
 import { Routines } from './Routines'
 import styles from './more.module.css'
 
-type Page = 'menu' | 'routines' | 'exercises' | 'profile' | 'learn'
+type Page = 'menu' | 'coach' | 'routines' | 'exercises' | 'profile' | 'learn'
 
 interface Props {
   data: AppData
   index: AppIndex
+  insights: Insights
   email: string
 }
 
-export function More({ data, index, email }: Props) {
+export function More({ data, index, insights, email }: Props) {
   const [page, setPage] = useState<Page>('menu')
   const back = () => setPage('menu')
 
+  if (page === 'coach') return <Coach data={data} index={index} insights={insights} onBack={back} />
   if (page === 'routines') return <Routines data={data} index={index} onBack={back} />
   if (page === 'exercises') return <Exercises data={data} index={index} onBack={back} />
   if (page === 'profile') return <Profile data={data} email={email} onBack={back} />
   if (page === 'learn') return <Learn onBack={back} />
 
   const items: { id: Page; title: string; sub: string }[] = [
+    { id: 'coach', title: 'Coach with Gemini', sub: 'Copy a coaching prompt built from your training' },
     { id: 'routines', title: 'Routines & split', sub: 'Rotation order, edit or create routines, copy a friend’s' },
     { id: 'exercises', title: 'Exercise library', sub: 'Add exercises, targets, increments, form cues' },
     { id: 'profile', title: 'Profile', sub: 'Name, sex, height — used for standards and BMR' },
@@ -57,6 +63,7 @@ export function More({ data, index, email }: Props) {
           Sign out
         </button>
       </Section>
+      <SupportLink />
     </div>
   )
 }

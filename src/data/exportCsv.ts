@@ -37,12 +37,16 @@ export function buildCsv(data: AppData): string {
   return rows.join('\n')
 }
 
-export function downloadCsv(data: AppData, filename: string) {
-  const blob = new Blob(['\uFEFF' + buildCsv(data)], { type: 'text/csv;charset=utf-8' })
+export function downloadText(filename: string, text: string, type: string) {
+  const blob = new Blob(['\uFEFF' + text], { type: `${type};charset=utf-8` })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = filename
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function downloadCsv(data: AppData, filename: string) {
+  downloadText(filename, buildCsv(data), 'text/csv')
 }

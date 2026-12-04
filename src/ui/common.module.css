@@ -229,3 +229,15 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+
+.support {
+  margin: 24px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.support a {
+  color: var(--accent);
+  font-weight: 600;
+}

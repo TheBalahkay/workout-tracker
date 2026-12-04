@@ -114,7 +114,7 @@ function Shell({ profile, email }: { profile: Profile; email: string }) {
       case 'group':
         return <Group data={data} />
       case 'more':
-        return <More data={data} index={index} email={email} />
+        return <More data={data} index={index} insights={insights} email={email} />
     }
   }
 
