@@ -1,13 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { activeExercises, type AppData, type AppIndex } from '../data/appData'
 import { localDate } from '../domain/dates'
 import { plural } from '../domain/format'
+import { painNotes } from '../domain/pain'
 import { detectPRs, type PR } from '../domain/prs'
 import type { ExerciseLog } from '../domain/types'
 import { Stepper } from '../ui/Stepper'
 import { ExerciseCard } from './ExerciseCard'
-import { discardDraft, draftExercise, updateDraft, type DraftExercise, type WorkoutDraft } from './draft'
+import { RehabBlock } from './RehabBlock'
+import {
+  discardDraft,
+  draftExercise,
+  updateDraft,
+  type DraftExercise,
+  type DraftRehab,
+  type WorkoutDraft,
+} from './draft'
 import { saveWorkout, toPayload } from './save'
 import styles from './WorkoutScreen.module.css'
 
@@ -43,6 +52,19 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
   const [saving, setSaving] = useState(false)
   const minutes = useElapsedMinutes(draft.startedAt)
   const doneSets = draft.exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0)
+  const painWarnings = useMemo(() => {
+    const notes = painNotes(
+      data.painLogs.map((l) => ({ exerciseId: l.exercise_id, loggedOn: l.logged_on, rating: l.rating })),
+      index.performedDates,
+      index.name,
+      index.weightsFor,
+      draft.performedOn,
+    )
+    return new Map(notes.filter((n) => n.exerciseId !== undefined).map((n) => [n.exerciseId!, n.message]))
+  }, [data.painLogs, index, draft.performedOn])
+  const rehab = draft.rehab ?? []
+  const setRehab = (next: DraftRehab) =>
+    updateDraft((d) => ({ ...d, rehab: (d.rehab ?? []).map((r) => (r.id === next.id ? next : r)) }))
   const [openIds, setOpenIds] = useState<Set<string>>(() => {
     const first = draft.exercises.find((ex) => !isComplete(ex)) ?? draft.exercises[0]
     return new Set(first && !draft.isEdit ? [first.id] : [])
@@ -143,6 +165,11 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
       </header>
 
       <div className={styles.list}>
+        {rehab
+          .filter((r) => r.position === 'start')
+          .map((r) => (
+            <RehabBlock key={r.id} block={r} onChange={setRehab} />
+          ))}
         {draft.exercises.map((ex, i) => {
           const config = index.config(ex.exerciseId, ex.targetReps)
           if (!config) return null
@@ -155,6 +182,7 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
                 exercise={ex}
                 config={config}
                 last={index.lastLog(ex.exerciseId, draft.performedOn)}
+                painWarning={painWarnings.get(ex.exerciseId)}
                 open={openIds.has(ex.id)}
                 onToggle={() => toggle(ex.id)}
                 onChange={(next) => setExercise(ex.id, next)}
@@ -163,6 +191,12 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
             </div>
           )
         })}
+
+        {rehab
+          .filter((r) => r.position === 'end')
+          .map((r) => (
+            <RehabBlock key={r.id} block={r} onChange={setRehab} />
+          ))}
 
         <select
           className={styles.add}

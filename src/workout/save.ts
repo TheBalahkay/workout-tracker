@@ -22,6 +22,7 @@ export function toPayload(draft: WorkoutDraft, finishedAt: string) {
         superset_group: ex.supersetGroup,
         notes: ex.notes.trim() || null,
         pr_excluded_reason: ex.prExcludedReason,
+        pain: ex.pain ? { id: ex.pain.id, rating: ex.pain.rating, note: ex.pain.note.trim() || null } : null,
         sets: ex.sets
           .filter((s) => s.done)
           .map((s) => ({
@@ -34,6 +35,16 @@ export function toPayload(draft: WorkoutDraft, finishedAt: string) {
           })),
       }))
       .filter((ex) => ex.sets.length > 0),
+    rehab_logs: (draft.rehab ?? [])
+      .filter((r) => r.done || r.pain !== null)
+      .map((r) => ({
+        id: r.id,
+        track_id: r.trackId,
+        step_index: r.stepIndex,
+        completed: r.done,
+        pain: r.pain,
+        note: null,
+      })),
   }
 }
 

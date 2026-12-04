@@ -55,6 +55,19 @@ export const api = {
   async updateProfile(id: string, patch: TablesUpdate<'profiles'>) {
     await check(supabase.from('profiles').update(patch).eq('id', id))
   },
+  async createRehabTrack(row: TablesInsert<'rehab_tracks'>) {
+    const { data } = await check(supabase.from('rehab_tracks').insert(row).select('id').single())
+    return data!.id
+  },
+  async updateRehabTrack(id: string, patch: TablesUpdate<'rehab_tracks'>) {
+    await check(supabase.from('rehab_tracks').update(patch).eq('id', id))
+  },
+  async logRehab(row: TablesInsert<'rehab_logs'>) {
+    await check(supabase.from('rehab_logs').upsert(row))
+  },
+  async deleteRehabLog(id: string) {
+    await check(supabase.from('rehab_logs').delete().eq('id', id))
+  },
   async logBodyWeight(profileId: string, measuredOn: string, weightLbs: number) {
     await check(
       supabase.from('body_weights').upsert({ profile_id: profileId, measured_on: measuredOn, weight_lbs: weightLbs }),

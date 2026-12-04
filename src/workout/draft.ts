@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { nextGoal } from '../domain/progression'
 import { localDate } from '../domain/dates'
-import type { AppIndex, Routine, Session } from '../data/appData'
+import type { AppData, AppIndex, RehabTrack, Routine, Session } from '../data/appData'
 
 export interface DraftSet {
   id: string
@@ -19,7 +19,22 @@ export interface DraftExercise {
   targetReps: number | null
   notes: string
   prExcludedReason: string | null
+  /** Optional 0–10 discomfort rating for this exercise today (private to the owner). */
+  pain?: { id: string; rating: number; note: string } | null
   sets: DraftSet[]
+}
+
+/** A rehab step attached to this workout as a warm-up or finisher. */
+export interface DraftRehab {
+  id: string
+  trackId: string
+  title: string
+  stepIndex: number
+  stepName: string
+  prescription: string
+  position: 'start' | 'end'
+  done: boolean
+  pain: number | null
 }
 
 export interface WorkoutDraft {
@@ -34,6 +49,7 @@ export interface WorkoutDraft {
   /** True when re-opening a saved session from History. */
   isEdit?: boolean
   finishedAt?: string | null
+  rehab?: DraftRehab[]
 }
 
 const KEY = 'iron.draft.v1'
@@ -106,11 +122,38 @@ export function draftExercise(
   }
 }
 
+/** Rehab tracks set as a warm-up or finisher for this routine (no routines chosen = every workout). */
+function rehabBlocks(tracks: RehabTrack[], routineId: string | null): DraftRehab[] {
+  return tracks
+    .filter(
+      (t) =>
+        t.integration !== 'daily' && (t.routine_ids.length === 0 || (routineId && t.routine_ids.includes(routineId))),
+    )
+    .flatMap((t) => {
+      const step = t.steps[t.current_step]
+      if (!step) return []
+      return [
+        {
+          id: newId(),
+          trackId: t.id,
+          title: t.title,
+          stepIndex: t.current_step,
+          stepName: step.name,
+          prescription: step.prescription,
+          position: t.integration === 'warmup' ? ('start' as const) : ('end' as const),
+          done: false,
+          pain: null,
+        },
+      ]
+    })
+}
+
 export function startDraft(
   index: AppIndex,
   profileId: string,
   routine: Routine | null,
   bodyWeight: number | null,
+  rehabTracks: RehabTrack[] = [],
 ): WorkoutDraft {
   const performedOn = localDate()
   const draft: WorkoutDraft = {
@@ -124,6 +167,7 @@ export function startDraft(
     exercises: (routine?.routine_items ?? []).map((item) =>
       draftExercise(index, item.exercise_id, performedOn, item.set_count, item.target_reps, item.superset_group),
     ),
+    rehab: rehabBlocks(rehabTracks, routine?.id ?? null),
   }
   write(draft)
   return draft
@@ -143,10 +187,13 @@ export function newSetLike(previous: DraftSet | undefined): DraftSet {
 /** Re-opens a saved session for editing; every saved set starts checked off. */
 export function editSessionDraft(
   session: Session,
-  profileId: string,
+  data: AppData,
   title: string,
   bodyWeight: number | null,
 ): WorkoutDraft {
+  const profileId = data.profile.id
+  const painFor = (seId: string) => data.painLogs.find((l) => l.session_exercise_id === seId)
+  const tracks = new Map(data.rehabTracks.map((t) => [t.id, t]))
   const draft: WorkoutDraft = {
     id: session.id,
     profileId,
@@ -164,6 +211,10 @@ export function editSessionDraft(
       targetReps: null,
       notes: se.notes ?? '',
       prExcludedReason: se.pr_excluded_reason,
+      pain: (() => {
+        const p = painFor(se.id)
+        return p ? { id: p.id, rating: p.rating, note: p.note ?? '' } : null
+      })(),
       sets: se.sets.map((x) => ({
         id: x.id,
         reps: x.reps,
@@ -173,6 +224,23 @@ export function editSessionDraft(
         done: true,
       })),
     })),
+    rehab: data.rehabLogs
+      .filter((l) => l.session_id === session.id)
+      .map((l) => {
+        const t = tracks.get(l.track_id)
+        const step = t?.steps[l.step_index]
+        return {
+          id: l.id,
+          trackId: l.track_id,
+          title: t?.title ?? 'Rehab',
+          stepIndex: l.step_index,
+          stepName: step?.name ?? `Step ${l.step_index + 1}`,
+          prescription: step?.prescription ?? '',
+          position: t?.integration === 'finisher' ? ('end' as const) : ('start' as const),
+          done: l.completed,
+          pain: l.pain,
+        }
+      }),
   }
   write(draft)
   return draft

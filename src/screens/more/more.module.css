@@ -245,3 +245,132 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+
+.chosen {
+  border-color: var(--accent) !important;
+  background: rgb(200 241 53 / 0.08) !important;
+}
+
+.ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.ladderStep {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  text-align: left;
+  font-size: 14px;
+}
+
+.ladderStep span {
+  color: var(--muted);
+}
+
+.disclaimer {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-raised);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stepCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-color: #3b82f6;
+  font-size: 15px;
+}
+
+.stepNav {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.stepNav button {
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: #60a5fa;
+  font-size: 24px;
+}
+
+.stepNav button:disabled {
+  opacity: 0.3;
+}
+
+.stepName {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.stepRx {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--muted);
+  border-radius: 10px;
+  background: var(--bg-raised);
+}
+
+.advance {
+  border-left-color: var(--accent);
+}
+
+.hold {
+  border-left-color: #eab308;
+}
+
+.step-back {
+  border-left-color: #f97316;
+}
+
+.logList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.logList li {
+  display: grid;
+  grid-template-columns: 1fr auto 60px;
+  gap: 10px;
+  text-align: right;
+}
+
+.logList li span:first-child {
+  text-align: left;
+}

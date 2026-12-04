@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { formatDuration, formatSets, goalHint } from '../domain/format'
 import { nextGoal } from '../domain/progression'
 import type { ExerciseConfig, ExerciseLog } from '../domain/types'
+import { PainPicker } from '../ui/PainPicker'
 import { Stepper } from '../ui/Stepper'
 import { newSetLike, type DraftExercise, type DraftSet } from './draft'
 import styles from './ExerciseCard.module.css'
@@ -14,6 +15,8 @@ interface Props {
   onToggle: () => void
   onChange: (exercise: DraftExercise) => void
   onRemove: () => void
+  /** Pattern note when pain has been logged on this exercise recently. */
+  painWarning?: string
 }
 
 const parseDuration = (text: string) => {
@@ -23,8 +26,9 @@ const parseDuration = (text: string) => {
 }
 const formatTime = (n: number | null) => (n ? formatDuration(n) : '')
 
-export function ExerciseCard({ exercise, config, last, open, onToggle, onChange, onRemove }: Props) {
+export function ExerciseCard({ exercise, config, last, open, onToggle, onChange, onRemove, painWarning }: Props) {
   const [showNotes, setShowNotes] = useState(exercise.notes !== '')
+  const [showPain, setShowPain] = useState(false)
   const goal = nextGoal(config, last)
   const doneCount = exercise.sets.filter((s) => s.done).length
   const timed = config.unit === 'sec'
@@ -78,8 +82,10 @@ export function ExerciseCard({ exercise, config, last, open, onToggle, onChange,
           )}
           {last && <span className={styles.last}>Last {formatSets(config, last.sets)}</span>}
           {exercise.prExcludedReason && <span className={styles.last}>No PR · {exercise.prExcludedReason}</span>}
+          {exercise.pain && <span className={styles.painBadge}>Pain {exercise.pain.rating}/10</span>}
         </div>
       </button>
+      {open && painWarning && <p className={styles.painWarning}>{painWarning}</p>}
 
       {open && (
         <>
@@ -147,6 +153,32 @@ export function ExerciseCard({ exercise, config, last, open, onToggle, onChange,
             />
           )}
 
+          {showPain && (
+            <div className={styles.painPanel}>
+              <p className={styles.painLabel}>How did it feel? (private — only you see this)</p>
+              <PainPicker
+                value={exercise.pain?.rating ?? null}
+                onChange={(rating) =>
+                  onChange({
+                    ...exercise,
+                    pain:
+                      rating === null
+                        ? null
+                        : { id: exercise.pain?.id ?? crypto.randomUUID(), rating, note: exercise.pain?.note ?? '' },
+                  })
+                }
+              />
+              {exercise.pain && (
+                <input
+                  className={styles.notes}
+                  placeholder="Where / what kind? (optional)"
+                  value={exercise.pain.note}
+                  onChange={(e) => onChange({ ...exercise, pain: { ...exercise.pain!, note: e.target.value } })}
+                />
+              )}
+            </div>
+          )}
+
           <footer className={styles.actions}>
             <button
               type="button"
@@ -163,6 +195,9 @@ export function ExerciseCard({ exercise, config, last, open, onToggle, onChange,
             </button>
             <button type="button" onClick={() => setShowNotes((v) => !v)}>
               Notes
+            </button>
+            <button type="button" onClick={() => setShowPain((v) => !v)}>
+              Pain
             </button>
             <button
               type="button"

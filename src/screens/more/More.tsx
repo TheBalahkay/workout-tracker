@@ -8,11 +8,12 @@ import type { Insights } from '../../data/insights'
 import { SupportLink } from '../../ui/SupportLink'
 import { Coach } from './Coach'
 import { Exercises } from './Exercises'
+import { Rehab } from './Rehab'
 import { Learn } from './Learn'
 import { Routines } from './Routines'
 import styles from './more.module.css'
 
-type Page = 'menu' | 'coach' | 'routines' | 'exercises' | 'profile' | 'learn'
+type Page = 'menu' | 'coach' | 'rehab' | 'routines' | 'exercises' | 'profile' | 'learn'
 
 interface Props {
   data: AppData
@@ -26,6 +27,7 @@ export function More({ data, index, insights, email }: Props) {
   const back = () => setPage('menu')
 
   if (page === 'coach') return <Coach data={data} index={index} insights={insights} onBack={back} />
+  if (page === 'rehab') return <Rehab data={data} onBack={back} />
   if (page === 'routines') return <Routines data={data} index={index} onBack={back} />
   if (page === 'exercises') return <Exercises data={data} index={index} onBack={back} />
   if (page === 'profile') return <Profile data={data} email={email} onBack={back} />
@@ -33,6 +35,7 @@ export function More({ data, index, insights, email }: Props) {
 
   const items: { id: Page; title: string; sub: string }[] = [
     { id: 'coach', title: 'Coach with Gemini', sub: 'Copy a coaching prompt built from your training' },
+    { id: 'rehab', title: 'Rehab & pain', sub: 'Private rehab ladders with comfort check-ins' },
     { id: 'routines', title: 'Routines & split', sub: 'Rotation order, edit or create routines, copy a friend’s' },
     { id: 'exercises', title: 'Exercise library', sub: 'Add exercises, targets, increments, form cues' },
     { id: 'profile', title: 'Profile', sub: 'Name, sex, height — used for standards and BMR' },

@@ -54,7 +54,7 @@ export function Learn({ onBack }: { onBack: () => void }) {
       <h3>Reading your charts</h3>
       <ul>
         <li>
-          <strong>Gold dots</strong> are PRs. <strong>Grey dots</strong> are sessions you marked as not counted.
+          <strong>Pink dots</strong> are PRs. <strong>Grey dots</strong> are sessions you marked as not counted.
         </li>
         <li>
           <strong>The dashed line</strong> is your trend. Sloping up means overall progress, even if individual sessions
@@ -72,7 +72,41 @@ export function Learn({ onBack }: { onBack: () => void }) {
       <h3>Strength standards</h3>
       <p>
         Your best e1RM is compared with body-weight-relative thresholds (ExRx / Symmetric Strength) to give each lift a
-        rank from Beginner to Elite. Set your sex and log your body weight for accurate ranks.
+        rank from Beginner to Elite, each with its own color: slate, emerald, blue, purple, amber. Set your sex and log
+        your body weight for accurate ranks.
+      </p>
+
+      <h3>Weekly muscle volume</h3>
+      <p>
+        Progress → Muscles counts <strong>fractional sets</strong> per muscle each week: an exercise’s primary mover
+        gets 1 set, secondary movers ½ set. Around 4 hard sets a week per muscle is a common minimum dose for
+        maintaining and building; much more than ~14 is worth trimming if recovery or time is tight. Both numbers are
+        adjustable, and you can count only hard sets (RIR 3 or less).
+      </p>
+      <p>
+        The body map switches between this week’s volume and your strength rank per muscle (the best rank of a lift that
+        trains it).
+      </p>
+
+      <h3>Pain notes and rehab</h3>
+      <p>
+        Tap <strong>Pain</strong> on any exercise to rate discomfort 0–10. If pain shows up the last two times you did
+        an exercise, or on several days across exercises for the same muscle, Iron points it out and suggests options:
+        adjust form, go lighter for a couple of weeks, add rehab work, or swap the exercise.
+      </p>
+      <p>
+        Rehab tracks (More → Rehab) are step-by-step ladders you can add as a warm-up, finisher, or daily routine. Two
+        comfortable sessions (2/10 or less) suggest stepping up; a spike suggests easing off. You always decide.
+      </p>
+      <p className={styles.callout}>
+        Pain and rehab data are private — only you can see them. Iron spots patterns; it does not diagnose. See a
+        professional for pain that is sharp, worsening, or lasts.
+      </p>
+
+      <h3>Coach with Gemini</h3>
+      <p>
+        More → Coach with Gemini builds a prompt from your recent training, volume, lifts and pain notes, copies it, and
+        opens Gemini. Nothing leaves your phone until you paste it.
       </p>
 
       <h3>XP and levels</h3>

@@ -80,6 +80,15 @@ on this network). The repo is already linked to the project.
   `LineChart`, `Sparkline`, `common.tsx` + `common.module.css` building blocks).
 - PR controls: `session_exercises.pr_excluded_reason` (per logged exercise) and
   `exercise_settings.pr_since` (per lift baseline). Excluded logs never count as a PR or best.
+- v2 modules: `src/domain/muscles.ts` (canonical muscles, alias map, fractional weights — explicit
+  `exercises.muscle_weights` or first-listed = 1.0 / rest = 0.5), `volume.ts` (weekly MVD analyzer),
+  `pain.ts` (observational pain-pattern notes, threshold 3/10), `rehab.ts` (placeholder ladders +
+  comfort-gated suggestions). `src/data/coachExport.ts` builds the Gemini prompt. Volume settings live
+  in `profiles.preferences.volume`. UI: `src/ui/BodyMap.tsx`, `PainPicker.tsx`, `SupportLink.tsx`;
+  screens `progress/Muscles.tsx`, `more/Coach.tsx`, `more/Rehab.tsx`; `workout/RehabBlock.tsx`.
+- Health data (`pain_logs`, `rehab_tracks`, `rehab_logs`) is owner-only by RLS; `save_session` writes
+  per-exercise pain and session rehab logs atomically. Never surface it in Group or shared views.
+- Colors: rank tiers via `rankColor()` in `src/ui/constants.ts`; PRs use `--pr` (pink), not gold.
 - Formatting: Prettier (`npm run format`), no semicolons, single quotes, 120 columns.
 - After any schema change run `npm run db:types` to regenerate `src/lib/database.types.ts`.
 - Styling: global tokens in `src/index.css`, component styles in colocated `*.module.css`.

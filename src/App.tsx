@@ -75,7 +75,7 @@ function Shell({ profile, email }: { profile: Profile; email: string }) {
     if (draft && !confirm('You have a workout in progress. Replace it with this one?')) return
     const title = session.routine?.name ?? 'Workout'
     const bodyWeight = data.bodyWeights.find((b) => b.measured_on === session.performed_on)?.weight_lbs ?? null
-    editSessionDraft(session, profile.id, title, bodyWeight)
+    editSessionDraft(session, data, title, bodyWeight)
     setResult(null)
     setTab('today')
   }
