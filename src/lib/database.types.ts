@@ -145,17 +145,28 @@ export type Database = {
         Row: {
           added_at: string
           email: string
+          invited_by: string | null
         }
         ComputedFields: never
         Insert: {
           added_at?: string
           email: string
+          invited_by?: string | null
         }
         Update: {
           added_at?: string
           email?: string
+          invited_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "members_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pain_logs: {
         Row: {

@@ -55,6 +55,25 @@ export const api = {
   async updateProfile(id: string, patch: TablesUpdate<'profiles'>) {
     await check(supabase.from('profiles').update(patch).eq('id', id))
   },
+  /** Invite list, marking who has signed in at least once. */
+  async listMembers() {
+    const [members, profiles] = await Promise.all([
+      check(supabase.from('members').select('email, added_at').order('added_at')),
+      check(supabase.from('profiles').select('email, display_name, auth_user_id')),
+    ])
+    const byEmail = new Map(profiles.data!.map((p) => [p.email, p]))
+    return members.data!.map((m) => ({
+      ...m,
+      name: byEmail.get(m.email)?.display_name ?? null,
+      joined: !!byEmail.get(m.email)?.auth_user_id,
+    }))
+  },
+  async inviteMember(email: string, invitedBy: string) {
+    await check(supabase.from('members').insert({ email: email.trim().toLowerCase(), invited_by: invitedBy }))
+  },
+  async removeMember(email: string) {
+    await check(supabase.from('members').delete().eq('email', email))
+  },
   async createRehabTrack(row: TablesInsert<'rehab_tracks'>) {
     const { data } = await check(supabase.from('rehab_tracks').insert(row).select('id').single())
     return data!.id

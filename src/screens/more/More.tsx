@@ -8,12 +8,13 @@ import type { Insights } from '../../data/insights'
 import { SupportLink } from '../../ui/SupportLink'
 import { Coach } from './Coach'
 import { Exercises } from './Exercises'
+import { Invites } from './Invites'
 import { Rehab } from './Rehab'
 import { Learn } from './Learn'
 import { Routines } from './Routines'
 import styles from './more.module.css'
 
-type Page = 'menu' | 'coach' | 'rehab' | 'routines' | 'exercises' | 'profile' | 'learn'
+type Page = 'menu' | 'invites' | 'coach' | 'rehab' | 'routines' | 'exercises' | 'profile' | 'learn'
 
 interface Props {
   data: AppData
@@ -27,6 +28,7 @@ export function More({ data, index, insights, email }: Props) {
   const back = () => setPage('menu')
 
   if (page === 'coach') return <Coach data={data} index={index} insights={insights} onBack={back} />
+  if (page === 'invites') return <Invites data={data} onBack={back} />
   if (page === 'rehab') return <Rehab data={data} onBack={back} />
   if (page === 'routines') return <Routines data={data} index={index} onBack={back} />
   if (page === 'exercises') return <Exercises data={data} index={index} onBack={back} />
@@ -40,6 +42,9 @@ export function More({ data, index, insights, email }: Props) {
     { id: 'exercises', title: 'Exercise library', sub: 'Add exercises, targets, increments, form cues' },
     { id: 'profile', title: 'Profile', sub: 'Name, sex, height — used for standards and BMR' },
     { id: 'learn', title: 'Learn', sub: 'Progressive overload, e1RM, reading your charts' },
+    ...(data.profile.is_admin
+      ? [{ id: 'invites' as const, title: 'Invite friends', sub: 'Admin · manage who can sign in' }]
+      : []),
   ]
 
   return (
