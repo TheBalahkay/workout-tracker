@@ -1,8 +1,12 @@
-import { useState } from 'react'
-import type { AppData, AppIndex } from '../../data/appData'
+import { useMemo, useState } from 'react'
+import { volumeSettings, type AppData, type AppIndex } from '../../data/appData'
 import type { ExerciseInsight, Insights } from '../../data/insights'
 import { formatDuration, formatNumber, plural } from '../../domain/format'
-import { XP } from '../../domain/xp'
+import { WEEKLY_MUSCLE_CAP, XP2 } from '../../domain/game'
+import { localDate } from '../../domain/dates'
+import { buildCharacter } from '../../data/character'
+import { useGroupData } from '../../data/groupData'
+import { StatRadar, TitleChips } from '../../ui/StatRadar'
 import { Empty, ProgressBar, RankChip, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { Sparkline } from '../../ui/Sparkline'
@@ -38,7 +42,7 @@ export default function Progress({ data, index, insights }: Props) {
   return (
     <div>
       <Segmented options={VIEWS} value={view} onChange={setView} />
-      {view === 'lifts' && <Lifts insights={insights} onOpen={setExerciseId} />}
+      {view === 'lifts' && <Lifts data={data} insights={insights} onOpen={setExerciseId} />}
       {view === 'muscles' && <Muscles data={data} index={index} insights={insights} />}
       {view === 'body' && <Body data={data} />}
       {view === 'standards' && <Standards data={data} index={index} insights={insights} onOpen={setExerciseId} />}
@@ -46,9 +50,31 @@ export default function Progress({ data, index, insights }: Props) {
   )
 }
 
-function PlayerCard({ insights }: { insights: Insights }) {
+function PlayerCard({ data, insights }: { data: AppData; insights: Insights }) {
   const { xp } = insights
   const [showRules, setShowRules] = useState(false)
+  const group = useGroupData()
+  const [today] = useState(() => localDate())
+  const character = useMemo(() => {
+    const painDays = new Map<number, Set<string>>()
+    for (const l of data.painLogs) {
+      if (l.rating < 3) continue
+      painDays.set(l.exercise_id, (painDays.get(l.exercise_id) ?? new Set()).add(l.logged_on))
+    }
+    const lastStep = new Map(data.rehabTracks.map((t) => [t.id, t.steps.length - 1]))
+    return buildCharacter({
+      sessions: data.sessions,
+      exercises: data.exercises,
+      sex: insights.sex,
+      bodyWeight: insights.bodyWeight,
+      today,
+      shieldWeeks: (group.data?.shields ?? []).filter((s) => s.profile_id === data.profile.id).map((s) => s.week_start),
+      mvd: volumeSettings(data).mvd,
+      painDays: (id) => painDays.get(id) ?? new Set(),
+      finishedRehab: data.rehabLogs.some((l) => l.completed && l.step_index === lastStep.get(l.track_id)),
+    })
+  }, [data, insights, group.data, today])
+  const b = insights.xpBreakdown
   return (
     <section className={styles.player}>
       <div className={styles.playerTop}>
@@ -64,7 +90,10 @@ function PlayerCard({ insights }: { insights: Insights }) {
       <ProgressBar value={xp.progress} />
       {showRules && (
         <p className={styles.rules}>
-          +{XP.set} per set · +{XP.workout} per workout · +{XP.pr} per PR · +{XP.streakWeek} per streak week
+          +{XP2.set} per working set (×2 when every set hits target) · +{XP2.workout} per workout · +{XP2.pr} per PR · +
+          {XP2.streakWeek} per streak week. Sets past {WEEKLY_MUSCLE_CAP} a week for one muscle don’t count.
+          <br />
+          You: {b.sets} working sets, {b.overloadBonus} overload bonuses, {b.capped} over the cap.
         </p>
       )}
       <div className={styles.statGrid}>
@@ -73,6 +102,8 @@ function PlayerCard({ insights }: { insights: Insights }) {
         <Stat value={insights.totalPrs} label="PRs" />
         <Stat value={`${formatNumber(Math.round(insights.totalVolume / 1000))}k`} label="lbs moved" />
       </div>
+      <StatRadar stats={character.stats} />
+      <TitleChips titles={character.titles} empty="Titles unlock as you train — streaks, PRs, balanced weeks." />
     </section>
   )
 }
@@ -102,7 +133,7 @@ function sparkValues(e: ExerciseInsight): number[] {
   return eligible.map((t) => t.bests.e1rm)
 }
 
-function Lifts({ insights, onOpen }: { insights: Insights; onOpen: (id: number) => void }) {
+function Lifts({ data, insights, onOpen }: { data: AppData; insights: Insights; onOpen: (id: number) => void }) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
   const list = insights.exercises.filter(
@@ -116,7 +147,7 @@ function Lifts({ insights, onOpen }: { insights: Insights; onOpen: (id: number) 
 
   return (
     <>
-      <PlayerCard insights={insights} />
+      <PlayerCard data={data} insights={insights} />
 
       {recentPrs.length > 0 && (
         <Section title="Latest PRs">

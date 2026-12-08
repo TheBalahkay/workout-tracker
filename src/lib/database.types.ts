@@ -730,6 +730,36 @@ export type Database = {
           },
         ]
       }
+      streak_shields: {
+        Row: {
+          created_at: string
+          profile_id: string
+          reason: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          profile_id: string
+          reason?: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          profile_id?: string
+          reason?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "streak_shields_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

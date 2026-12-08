@@ -4,10 +4,10 @@
   gap: 12px;
   margin-bottom: 20px;
   padding: 16px;
-  border: 1px solid rgb(200 241 53 / 0.4);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
   border-radius: 18px;
   background:
-    radial-gradient(140% 90% at 0% 0%, rgb(200 241 53 / 0.14), transparent 55%),
+    radial-gradient(140% 90% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%),
     repeating-linear-gradient(135deg, transparent 0 10px, rgb(255 255 255 / 0.015) 10px 11px), var(--bg-raised);
 }
 
@@ -225,7 +225,7 @@
 }
 
 .rungOn {
-  background: rgb(200 241 53 / 0.15);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
   color: var(--accent);
 }
 

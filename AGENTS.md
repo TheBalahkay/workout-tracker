@@ -130,5 +130,15 @@ Build order — cheapest wins first:
    PRIVACY: rehab and pain data are owner-only (separate tables, owner-only RLS — unlike workouts,
    which the group can read). Future: optional sharing with selected friends.
 5. Ko-fi support link in secondary places only. No ads, no feature gating, ever.
-Later / maybe a companion app: pixel avatar (start with a simple programmatic placeholder),
-derived STR/VIT/BAL/RES stats that extend the existing XP/levels, quests, streak shields.
+Game mechanics (built, `src/domain/game.ts`, all derived from logged data):
+- XP v2: only working sets count (3+ reps at ≥40% of your best weight for that lift; timed/bw OK),
+  ×2 when every set on a lift hits target, capped at 20 sets per primary muscle per week.
+- RPG stats (Push/Pull/Legs/Core/Consistency, 0–100) and titles via `src/data/character.ts`;
+  titles earned from private data (e.g. Comeback Kid from rehab) are only shown to the owner.
+- Weekly boss raid in Group (HP = 30 × members active in the last 4 weeks; 1 damage per working
+  set, 2 on a target-hit lift). Ghost rival = `profiles.preferences.rival`; shown on workout cards.
+- Recovery shields (`streak_shields`, group-readable): a week that neither breaks nor extends a
+  streak; requires 2 rehab days that week, max 2 per 8 weeks.
+Themes: `data-theme` on <html> (iron/ember/ocean/grape/light) via `applyTheme()`, saved per device.
+Use `var(--accent)` / `color-mix(...)` for accent tints, never hard-coded lime.
+Later / maybe a companion app: pixel avatar, quests.

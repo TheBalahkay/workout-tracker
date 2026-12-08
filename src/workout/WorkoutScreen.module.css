@@ -51,7 +51,7 @@
 .superset {
   position: relative;
   padding-left: 10px;
-  border-left: 3px solid rgb(200 241 53 / 0.35);
+  border-left: 3px solid color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .supersetLabel {

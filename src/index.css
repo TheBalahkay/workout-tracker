@@ -47,6 +47,52 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Themes — chosen in More → Customize, stored per device. */
+[data-theme='ember'] {
+  --bg: #120d0b;
+  --bg-raised: #1c1512;
+  --bg-input: #271d18;
+  --border: #3a2b24;
+  --text: #f3e9e3;
+  --muted: #a8948a;
+  --accent: #ff8a3d;
+  --accent-text: #120d0b;
+}
+
+[data-theme='ocean'] {
+  --bg: #0a1018;
+  --bg-raised: #111a26;
+  --bg-input: #182434;
+  --border: #253449;
+  --text: #e4eef8;
+  --muted: #8aa0b8;
+  --accent: #38d9f5;
+  --accent-text: #0a1018;
+}
+
+[data-theme='grape'] {
+  --bg: #100c16;
+  --bg-raised: #1a1422;
+  --bg-input: #241c30;
+  --border: #352a45;
+  --text: #ede6f6;
+  --muted: #9d8fb3;
+  --accent: #c084fc;
+  --accent-text: #100c16;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f4f7;
+  --bg-raised: #ffffff;
+  --bg-input: #ececf1;
+  --border: #d6d6e0;
+  --text: #15151c;
+  --muted: #62627a;
+  --accent: #5b8c00;
+  --accent-text: #ffffff;
+}
+
 *,
 *::before,
 *::after {

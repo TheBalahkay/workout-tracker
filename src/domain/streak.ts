@@ -15,7 +15,9 @@ export interface Streak {
  * A streak week is a Monday–Sunday week with at least STREAK_MIN_SESSIONS distinct training days.
  * The current week counts once its minimum is met, and never breaks the streak while in progress.
  */
-export function computeStreak(sessionDates: string[], today: string): Streak {
+/** `shieldedWeeks` (Monday dates) neither break nor extend a streak — recovery weeks don't punish you. */
+export function computeStreak(sessionDates: string[], today: string, shieldedWeeks: string[] = []): Streak {
+  const shielded = new Set(shieldedWeeks)
   const perWeek = new Map<string, number>()
   for (const d of new Set(sessionDates)) {
     const wk = weekStart(d)
@@ -27,14 +29,21 @@ export function computeStreak(sessionDates: string[], today: string): Streak {
   const thisWeek = perWeek.get(thisWeekStart) ?? 0
 
   let current = 0
-  for (let wk = addDays(thisWeekStart, -7); qualifies(wk); wk = addDays(wk, -7)) current++
+  for (let wk = addDays(thisWeekStart, -7); qualifies(wk) || shielded.has(wk); wk = addDays(wk, -7)) {
+    if (qualifies(wk)) current++
+  }
   if (thisWeek >= STREAK_MIN_SESSIONS) current++
 
   let longest = 0
   let run = 0
   let prev: string | null = null
-  for (const wk of [...perWeek.keys()].sort()) {
+  for (const wk of [...new Set([...perWeek.keys(), ...shielded])].sort()) {
     const consecutive = prev !== null && daysBetween(prev, wk) === 7
+    if (shielded.has(wk) && !qualifies(wk)) {
+      if (!consecutive) run = 0
+      prev = wk
+      continue
+    }
     run = qualifies(wk) ? (consecutive ? run + 1 : 1) : 0
     longest = Math.max(longest, run)
     prev = wk

@@ -9,6 +9,7 @@ import { Empty, Section } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { COLORS } from '../../ui/constants'
 import { LineChart, type Series } from '../../ui/LineChart'
+import { BossRaid, RivalPicker } from './BossRaid'
 import { ProfilePage } from './ProfilePage'
 import { SessionView } from './SessionView'
 import styles from './group.module.css'
@@ -71,6 +72,7 @@ export default function Group({ data }: { data: AppData }) {
 
   return (
     <div>
+      <BossRaid group={group.data} data={data} colorOf={colorOf} />
       <Section title="Wins this week">
         {insights.wins.length === 0 ? (
           <Empty>No PRs this week yet. Be the first.</Empty>
@@ -149,6 +151,8 @@ export default function Group({ data }: { data: AppData }) {
       {exerciseId !== null && (
         <Compare byMember={insights.logs.get(exerciseId)} members={insights.members} colorOf={colorOf} />
       )}
+
+      <RivalPicker group={group.data} data={data} />
 
       <Section title="Last 30 days">
         {insights.feed.length === 0 && <Empty>No workouts in the last 30 days.</Empty>}

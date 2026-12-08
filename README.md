@@ -31,6 +31,8 @@ If you sign in with an email that isn't on the list, you'll see a message saying
 - **Routines:** build your split, tag routines (rehab, arm specialization, and so on), and create new exercises on the spot.
 - **Resources:** a curated list of videos and articles. Admins add them from the app.
 - **Pain & rehab:** rate discomfort per exercise and get a heads-up when a pattern shows up. Rehab ladders slot into your workouts as a warm-up or finisher.
+- **Game layer:** XP that only counts real working sets (doubled when you hit every target), Push / Pull / Legs / Core / Consistency stats, earned titles, a weekly co-op boss raid for the group, a ghost rival to race on every lift, and recovery shields so a rehab week doesn't break your streak.
+- **Customize:** five color themes, including a light one.
 - **Coach with Gemini:** builds a coaching prompt from your training, copies it, and opens Gemini.
 
 ## Privacy

@@ -48,21 +48,26 @@ export function LineChart({ labels, series, height = 220, formatValue = String, 
     const muted = css('--muted')
     const grid = css('--border')
 
-    const datasets: ChartDataset<'line'>[] = series.map((s) => ({
-      label: s.label,
-      data: s.data,
-      borderColor: s.color,
-      backgroundColor: s.fill ? `${s.color}22` : s.color,
-      fill: s.fill ? 'origin' : false,
-      borderWidth: s.dashed ? 1.5 : 2.5,
-      borderDash: s.dashed ? [6, 5] : undefined,
-      pointRadius: s.pointRadius ?? (s.dashed ? 0 : 3),
-      pointHoverRadius: 6,
-      pointBackgroundColor: s.pointColors ?? s.color,
-      pointBorderColor: s.pointColors ?? s.color,
-      tension: 0.3,
-      spanGaps: true,
-    }))
+    // Theme colors arrive as CSS variables; Chart.js needs literal values.
+    const resolve = (c: string) => (c.startsWith('var(') ? css(c.slice(4, -1)) : c)
+    const datasets: ChartDataset<'line'>[] = series.map((raw) => {
+      const s = { ...raw, color: resolve(raw.color), pointColors: raw.pointColors?.map(resolve) }
+      return {
+        label: s.label,
+        data: s.data,
+        borderColor: s.color,
+        backgroundColor: s.fill ? `${s.color}22` : s.color,
+        fill: s.fill ? 'origin' : false,
+        borderWidth: s.dashed ? 1.5 : 2.5,
+        borderDash: s.dashed ? [6, 5] : undefined,
+        pointRadius: s.pointRadius ?? (s.dashed ? 0 : 3),
+        pointHoverRadius: 6,
+        pointBackgroundColor: s.pointColors ?? s.color,
+        pointBorderColor: s.pointColors ?? s.color,
+        tension: 0.3,
+        spanGaps: true,
+      }
+    })
 
     const chart = new Chart(canvas.current, {
       type: 'line',

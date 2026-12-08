@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { activeExercises, type AppData, type AppIndex } from '../data/appData'
-import { localDate } from '../domain/dates'
+import { addDays, localDate } from '../domain/dates'
+import { ghostBest } from '../domain/game'
+import { useGroupData } from '../data/groupData'
 import { plural } from '../domain/format'
 import { painNotes } from '../domain/pain'
 import { detectPRs, type PR } from '../domain/prs'
-import type { ExerciseLog } from '../domain/types'
+import type { ExerciseLog, LoggedSet } from '../domain/types'
 import { QuickExercise } from '../ui/QuickExercise'
 import { Stepper } from '../ui/Stepper'
 import { ExerciseCard } from './ExerciseCard'
@@ -65,6 +67,31 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
     return new Map(notes.filter((n) => n.exerciseId !== undefined).map((n) => [n.exerciseId!, n.message]))
   }, [data.painLogs, index, draft.performedOn])
   const rehab = draft.rehab ?? []
+  const group = useGroupData()
+  const rivalId = ((data.profile.preferences ?? {}) as { rival?: string }).rival
+  const ghosts = useMemo(() => {
+    const out = new Map<number, { name: string; e1rm: number }>()
+    const g = group.data
+    if (!g || !rivalId) return out
+    const name = g.profiles.find((p) => p.id === rivalId)?.display_name ?? 'Rival'
+    const byExercise = new Map<number, { performedOn: string; sets: LoggedSet[] }[]>()
+    for (const s of g.sessions) {
+      if (s.profile_id !== rivalId) continue
+      for (const se of s.session_exercises) {
+        const list = byExercise.get(se.exercise_id) ?? []
+        list.push({
+          performedOn: s.performed_on,
+          sets: se.sets.map((x) => ({ reps: x.reps, weight: x.weight, durationSec: x.duration_sec })),
+        })
+        byExercise.set(se.exercise_id, list)
+      }
+    }
+    for (const [id, logs] of byExercise) {
+      const e1rm = ghostBest(logs, addDays(draft.performedOn, 1))
+      if (e1rm > 0) out.set(id, { name, e1rm })
+    }
+    return out
+  }, [group.data, rivalId, draft.performedOn])
   const tracksById = new Map(data.rehabTracks.map((t) => [t.id, t]))
   const setRehab = (next: DraftRehab) =>
     updateDraft((d) => ({ ...d, rehab: (d.rehab ?? []).map((r) => (r.id === next.id ? next : r)) }))
@@ -186,6 +213,7 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
                 config={config}
                 last={index.lastLog(ex.exerciseId, draft.performedOn)}
                 painWarning={painWarnings.get(ex.exerciseId)}
+                ghost={ghosts.get(ex.exerciseId)}
                 open={openIds.has(ex.id)}
                 onToggle={() => toggle(ex.id)}
                 onChange={(next) => setExercise(ex.id, next)}

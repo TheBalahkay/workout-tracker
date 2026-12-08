@@ -200,7 +200,7 @@
 }
 
 .chipLevel {
-  border: 1px solid rgb(200 241 53 / 0.5);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
   color: var(--accent);
 }
 

@@ -91,6 +91,7 @@ export function buildGroupInsights(group: GroupData, data: AppData): GroupInsigh
       streak: computeStreak(
         sessions.map((s) => s.performed_on),
         today,
+        (group.shields ?? []).filter((x) => x.profile_id === p.id).map((x) => x.week_start),
       ),
       workoutsThisMonth: sessions.filter((s) => s.performed_on > monthAgo).length,
       totalWorkouts: sessions.length,

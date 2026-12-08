@@ -7,8 +7,8 @@ export interface GroupSession extends Session {
 }
 
 async function fetchGroupData() {
-  const [profiles, sessions, routines, bodyWeights, comments] = await Promise.all([
-    supabase.from('profiles').select('id, display_name, sex, bio, show_split, created_at'),
+  const [profiles, sessions, routines, bodyWeights, comments, shields] = await Promise.all([
+    supabase.from('profiles').select('id, display_name, sex, bio, show_split, preferences, created_at'),
     supabase
       .from('sessions')
       .select(
@@ -29,8 +29,9 @@ async function fetchGroupData() {
       .select('profile_id, measured_on, weight_lbs')
       .order('measured_on', { ascending: false }),
     supabase.from('comments').select('*').order('created_at'),
+    supabase.from('streak_shields').select('profile_id, week_start, reason'),
   ])
-  for (const r of [profiles, sessions, routines, bodyWeights, comments]) if (r.error) throw r.error
+  for (const r of [profiles, sessions, routines, bodyWeights, comments, shields]) if (r.error) throw r.error
   return {
     profiles: profiles.data!,
     sessions: sessions.data as unknown as GroupSession[],
@@ -40,6 +41,7 @@ async function fetchGroupData() {
     })),
     bodyWeights: bodyWeights.data!,
     comments: comments.data!,
+    shields: shields.data!,
   }
 }
 

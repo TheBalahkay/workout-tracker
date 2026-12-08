@@ -1,6 +1,8 @@
 import { prTimeline, type PR, type TimelinePoint } from '../domain/prs'
 import { standingFor, type Sex, type Standing } from '../domain/standards'
-import { totalXp, xpStanding, type XpStanding } from '../domain/xp'
+import { xpStanding, type XpStanding } from '../domain/xp'
+import { computeXp, type GameLog, type XpBreakdown } from '../domain/game'
+import type { Unit } from '../domain/types'
 import { weekStart } from '../domain/dates'
 import type { MuscleId } from '../domain/muscles'
 import type { ExerciseConfig } from '../domain/types'
@@ -28,6 +30,7 @@ export interface Insights {
   totalVolume: number
   streakWeeks: number
   xp: XpStanding
+  xpBreakdown: XpBreakdown
   sex: Sex
   bodyWeight: number | null
   /** Session id → PR count, for badges in History. */
@@ -91,6 +94,7 @@ export function buildInsights(data: AppData, index: AppIndex): Insights {
   const dates = data.sessions.map((s) => s.performed_on)
   const totalPrs = exercises.reduce((n, e) => n + e.prCount, 0)
   const streakWeeks = qualifyingWeeks(dates)
+  const xpBreakdown = computeXp(gameLogs(data, index), index.weightsFor, data.sessions.length, totalPrs, streakWeeks)
 
   return {
     profileId: data.profile.id,
@@ -100,7 +104,8 @@ export function buildInsights(data: AppData, index: AppIndex): Insights {
     totalPrs,
     totalVolume: Math.round(allSets.reduce((v, s) => v + (s.weight ?? 0) * (s.reps ?? 0), 0)),
     streakWeeks,
-    xp: xpStanding(totalXp({ sets: allSets.length, workouts: data.sessions.length, prs: totalPrs, streakWeeks })),
+    xp: xpStanding(xpBreakdown.total),
+    xpBreakdown,
     sex,
     bodyWeight,
     prsBySession,
@@ -124,4 +129,29 @@ export function muscleRanks(insights: Insights, index: AppIndex): Map<MuscleId, 
     }
   }
   return new Map([...ranks].map(([m, r]) => [m, { level: r.level, lift: r.lift }]))
+}
+
+/** Whether every logged set reached the target reps (strength lifts with a target only). */
+export function hitTarget(
+  config: { category: string; targetReps: number | null } | null,
+  sets: { reps: number | null }[],
+): boolean {
+  if (!config || config.category !== 'strength' || !config.targetReps || sets.length === 0) return false
+  return sets.every((s) => (s.reps ?? 0) >= config.targetReps!)
+}
+
+/** The signed-in user's logs in the shape the game rules use. */
+export function gameLogs(data: AppData, index: AppIndex): GameLog[] {
+  return data.sessions.flatMap((s) =>
+    s.session_exercises.map((se) => {
+      const sets = se.sets.map((x) => ({ reps: x.reps, weight: x.weight, durationSec: x.duration_sec }))
+      return {
+        performedOn: s.performed_on,
+        exerciseId: se.exercise_id,
+        unit: (index.exercisesById.get(se.exercise_id)?.unit ?? 'lbs') as Unit,
+        sets,
+        hitTarget: hitTarget(index.config(se.exercise_id), sets),
+      }
+    }),
+  )
 }

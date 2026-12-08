@@ -73,6 +73,9 @@ export const api = {
   async deleteResource(id: string) {
     await check(supabase.from('resources').delete().eq('id', id))
   },
+  async addShield(profileId: string, weekStart: string) {
+    await check(supabase.from('streak_shields').insert({ profile_id: profileId, week_start: weekStart }))
+  },
   async listMembers() {
     const [members, profiles] = await Promise.all([
       check(supabase.from('members').select('email, added_at').order('added_at')),

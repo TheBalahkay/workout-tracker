@@ -89,9 +89,11 @@
 
 .next {
   padding: 16px;
-  border: 1px solid rgb(200 241 53 / 0.4);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
   border-radius: 16px;
-  background: radial-gradient(120% 80% at 100% 0%, rgb(200 241 53 / 0.1), transparent 60%), var(--bg-raised);
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    var(--bg-raised);
 }
 
 .next .kicker {

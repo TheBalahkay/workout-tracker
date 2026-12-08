@@ -1,4 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { buildCharacter } from '../../data/character'
+import { localDate } from '../../domain/dates'
+import { StatRadar, TitleChips } from '../../ui/StatRadar'
 import type { AppData } from '../../data/appData'
 import type { GroupData } from '../../data/groupData'
 import { memberSummary, type GroupInsights } from '../../data/groupInsights'
@@ -21,6 +24,18 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
   const profile = group.profiles.find((p) => p.id === memberId)
   const member = insights.members.find((m) => m.id === memberId)
   const summary = useMemo(() => memberSummary(group, data, memberId), [group, data, memberId])
+  const [today] = useState(() => localDate())
+  const character = useMemo(() => {
+    const p = group.profiles.find((x) => x.id === memberId)
+    return buildCharacter({
+      sessions: group.sessions.filter((s) => s.profile_id === memberId),
+      exercises: data.exercises,
+      sex: p?.sex === 'female' ? 'female' : 'male',
+      bodyWeight: group.bodyWeights.find((b) => b.profile_id === memberId)?.weight_lbs ?? null,
+      today,
+      shieldWeeks: group.shields.filter((x) => x.profile_id === memberId).map((x) => x.week_start),
+    })
+  }, [group, data, memberId, today])
   const copy = useApi(api.saveRoutine)
   const exerciseName = new Map(data.exercises.map((e) => [e.id, e.name]))
   const isMe = memberId === data.profile.id
@@ -58,6 +73,8 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
           </div>
         </div>
         <ProgressBar value={summary.level.progress} />
+        <StatRadar stats={character.stats} />
+        <TitleChips titles={character.titles} />
         {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
         {isMe && !profile.bio && <p className={ui.muted}>Add a bio in More → Profile.</p>}
       </section>

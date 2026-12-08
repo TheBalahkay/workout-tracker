@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { AppData, AppIndex, Routine } from '../data/appData'
-import { localDate } from '../domain/dates'
+import { localDate, weekStart } from '../domain/dates'
+import { canUseShield, SHIELD_RULES } from '../domain/game'
+import { useGroupData } from '../data/groupData'
 import { formatNumber } from '../domain/format'
 import { nextRoutineId } from '../domain/rotation'
 import { computeStreak } from '../domain/streak'
@@ -26,10 +28,19 @@ interface Props {
 export function Today({ profileId, name, data, index, pendingSync }: Props) {
   const [now] = useState(() => new Date())
   const today = localDate(now)
+  const group = useGroupData()
+  const myShields = (group.data?.shields ?? []).filter((x) => x.profile_id === profileId).map((x) => x.week_start)
   const streak = computeStreak(
     data.sessions.map((s) => s.performed_on),
     today,
+    myShields,
   )
+  const thisWeek = weekStart(today)
+  const rehabDays = new Set(
+    data.rehabLogs.filter((l) => l.completed && l.logged_on >= thisWeek).map((l) => l.logged_on),
+  ).size
+  const shieldable = streak.needed > 0 && !myShields.includes(thisWeek) && canUseShield(rehabDays, myShields, thisWeek)
+  const shield = useApi(api.addShield)
   const nextId = nextRoutineId(
     data.routines,
     data.sessions.map((s) => s.routine_id),
@@ -73,7 +84,27 @@ export function Today({ profileId, name, data, index, pendingSync }: Props) {
           <span className={styles.label}>body wt</span>
         </div>
       </div>
-      {streak.atRisk && <p className={styles.risk}>Train today to keep your streak alive.</p>}
+      {streak.atRisk && !shieldable && <p className={styles.risk}>Train today to keep your streak alive.</p>}
+      {myShields.includes(thisWeek) && (
+        <p className={styles.pending}>Recovery shield active this week — your streak is safe.</p>
+      )}
+      {shieldable && (
+        <div className={styles.painNote}>
+          <p>
+            Recovering this week? You’ve done rehab on {rehabDays} days, so you can use a{' '}
+            <strong>recovery shield</strong>: this week won’t break your streak (max {SHIELD_RULES.maxPer8Weeks} every 8
+            weeks).
+          </p>
+          <button
+            type="button"
+            className={styles.suggestButton}
+            disabled={shield.isPending}
+            onClick={() => shield.mutate([profileId, thisWeek])}
+          >
+            Use a recovery shield
+          </button>
+        </div>
+      )}
       {pendingSync > 0 && (
         <p className={styles.pending}>
           {pendingSync} workout{pendingSync > 1 ? 's' : ''} saved on this phone, waiting to sync.

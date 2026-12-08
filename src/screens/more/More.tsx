@@ -6,6 +6,7 @@ import { BackHeader, Section, WipBadge } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import type { Insights } from '../../data/insights'
 import { Coach } from './Coach'
+import { Customize } from './Customize'
 import { Exercises } from './Exercises'
 import { Invites } from './Invites'
 import { Rehab } from './Rehab'
@@ -14,7 +15,8 @@ import { Learn } from './Learn'
 import { Routines } from './Routines'
 import styles from './more.module.css'
 
-type Page = 'menu' | 'resources' | 'invites' | 'coach' | 'rehab' | 'routines' | 'exercises' | 'profile' | 'learn'
+type Page =
+  'menu' | 'customize' | 'resources' | 'invites' | 'coach' | 'rehab' | 'routines' | 'exercises' | 'profile' | 'learn'
 
 interface Props {
   data: AppData
@@ -28,6 +30,7 @@ export function More({ data, index, insights, email }: Props) {
   const back = () => setPage('menu')
 
   if (page === 'coach') return <Coach data={data} index={index} insights={insights} onBack={back} />
+  if (page === 'customize') return <Customize onBack={back} />
   if (page === 'resources') return <Resources data={data} onBack={back} />
   if (page === 'invites') return <Invites data={data} onBack={back} />
   if (page === 'rehab') return <Rehab data={data} onBack={back} />
@@ -41,6 +44,7 @@ export function More({ data, index, insights, email }: Props) {
     { id: 'rehab', title: 'Rehab & pain', sub: 'Private rehab ladders with comfort check-ins', wip: true },
     { id: 'routines', title: 'Routines & split', sub: 'Rotation order, edit or create routines, copy a friend’s' },
     { id: 'exercises', title: 'Exercise library', sub: 'Add exercises, targets, increments, form cues' },
+    { id: 'customize', title: 'Customize', sub: 'Color themes' },
     { id: 'profile', title: 'Profile', sub: 'Name, sex, height — used for standards and BMR' },
     { id: 'learn', title: 'Learn', sub: 'New to lifting? Start here' },
     { id: 'resources', title: 'Resources', sub: 'Videos, articles and programs worth your time' },

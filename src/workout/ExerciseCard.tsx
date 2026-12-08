@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatDuration, formatSets, goalHint } from '../domain/format'
 import { nextGoal } from '../domain/progression'
+import { estimateOneRepMax } from '../domain/strength'
 import type { ExerciseConfig, ExerciseLog } from '../domain/types'
 import { PainPicker } from '../ui/PainPicker'
 import { Stepper } from '../ui/Stepper'
@@ -17,6 +18,8 @@ interface Props {
   onRemove: () => void
   /** Pattern note when pain has been logged on this exercise recently. */
   painWarning?: string
+  /** Your rival's best e1RM on this lift. */
+  ghost?: { name: string; e1rm: number }
 }
 
 const parseDuration = (text: string) => {
@@ -26,7 +29,17 @@ const parseDuration = (text: string) => {
 }
 const formatTime = (n: number | null) => (n ? formatDuration(n) : '')
 
-export function ExerciseCard({ exercise, config, last, open, onToggle, onChange, onRemove, painWarning }: Props) {
+export function ExerciseCard({
+  exercise,
+  config,
+  last,
+  open,
+  onToggle,
+  onChange,
+  onRemove,
+  painWarning,
+  ghost,
+}: Props) {
   const [showNotes, setShowNotes] = useState(exercise.notes !== '')
   const [showPain, setShowPain] = useState(false)
   const goal = nextGoal(config, last)
@@ -83,6 +96,14 @@ export function ExerciseCard({ exercise, config, last, open, onToggle, onChange,
           {last && <span className={styles.last}>Last {formatSets(config, last.sets)}</span>}
           {exercise.prExcludedReason && <span className={styles.last}>No PR · {exercise.prExcludedReason}</span>}
           {exercise.pain && <span className={styles.painBadge}>Pain {exercise.pain.rating}/10</span>}
+          {ghost &&
+            (exercise.sets.some((x) => x.done && (estimateOneRepMax(x.weight ?? 0, x.reps ?? 0) ?? 0) > ghost.e1rm) ? (
+              <span className={styles.ghostBeat}>Beat {ghost.name}!</span>
+            ) : (
+              <span className={styles.last}>
+                Ghost {ghost.name}: e1RM {Math.round(ghost.e1rm)}
+              </span>
+            ))}
         </div>
       </button>
       {open && painWarning && <p className={styles.painWarning}>{painWarning}</p>}

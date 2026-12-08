@@ -1,4 +1,4 @@
-import { XP } from '../../domain/xp'
+import { WEEKLY_MUSCLE_CAP, XP2 } from '../../domain/game'
 import { BackHeader } from '../../ui/common'
 import { RANK_COLORS } from '../../ui/constants'
 import styles from './more.module.css'
@@ -160,8 +160,10 @@ export function Learn({ onBack }: { onBack: () => void }) {
 
       <h3>XP and levels</h3>
       <p>
-        +{XP.set} XP per set, +{XP.workout} per workout, +{XP.pr} per PR, and +{XP.streakWeek} for every week you train
-        at least twice. Notice what that rewards: showing up. Consistency levels you up faster than anything else.
+        +{XP2.set} XP per working set (3+ reps at a real weight), doubled when every set hits its target — that’s the
+        moment the app bumps your weight. +{XP2.workout} per workout, +{XP2.pr} per PR, and +{XP2.streakWeek} for every
+        week you train at least twice. Sets beyond {WEEKLY_MUSCLE_CAP} a week for one muscle don’t earn XP, so junk
+        volume can’t farm levels. Notice what that rewards: showing up and progressing.
       </p>
 
       <h3>Want a second opinion?</h3>
