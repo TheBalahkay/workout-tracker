@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { buildCharacter } from '../../data/character'
 import { localDate } from '../../domain/dates'
 import { StatRadar, TitleChips } from '../../ui/StatRadar'
+import { LandmarkClimbs } from '../../ui/LandmarkClimbs'
+import { totalSteps } from '../../domain/landmarks'
 import type { AppData } from '../../data/appData'
 import type { GroupData } from '../../data/groupData'
 import { memberSummary, type GroupInsights } from '../../data/groupInsights'
@@ -82,6 +84,8 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
         {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
         {isMe && !profile.bio && <p className={ui.muted}>Add a bio in More → Profile.</p>}
       </section>
+
+      <LandmarkClimbs steps={totalSteps(group.sessions.filter((s) => s.profile_id === memberId))} />
 
       {showSplit && (
         <Section title={isMe && !profile.show_split ? 'Current split (hidden from friends)' : 'Current split'}>

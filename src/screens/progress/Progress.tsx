@@ -7,6 +7,8 @@ import { localDate } from '../../domain/dates'
 import { buildCharacter } from '../../data/character'
 import { useGroupData } from '../../data/groupData'
 import { StatRadar, TitleChips } from '../../ui/StatRadar'
+import { LandmarkClimbs } from '../../ui/LandmarkClimbs'
+import { totalSteps } from '../../domain/landmarks'
 import { Empty, ProgressBar, RankChip, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { Sparkline } from '../../ui/Sparkline'
@@ -148,6 +150,7 @@ function Lifts({ data, insights, onOpen }: { data: AppData; insights: Insights; 
   return (
     <>
       <PlayerCard data={data} insights={insights} />
+      <LandmarkClimbs steps={totalSteps(data.sessions)} />
 
       {recentPrs.length > 0 && (
         <Section title="Latest PRs">

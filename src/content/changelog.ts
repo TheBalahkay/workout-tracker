@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 9,
+    date: '2026-12-08',
+    title: 'Landmark climbs',
+    items: [
+      'Log steps on the stair climber and watch them add up to real climbs: Statue of Liberty, Eiffel Tower, Empire State Building, CN Tower, Willis Tower, Manitou Incline, Burj Khalifa.',
+      'See your next summit on Progress, and everyone’s on their profiles.',
+    ],
+  },
+  {
     id: 8,
     date: '2026-12-08',
     title: 'Group got fun',
