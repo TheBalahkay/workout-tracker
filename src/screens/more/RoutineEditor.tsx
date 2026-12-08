@@ -1,5 +1,6 @@
+import { ExercisePicker } from '../../ui/ExercisePicker'
 import { useState } from 'react'
-import { activeExercises, type AppData, type AppIndex, type Routine } from '../../data/appData'
+import type { AppData, AppIndex, Routine } from '../../data/appData'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, useApi, type RoutineItemInput } from '../../data/mutations'
 import { QuickExercise } from '../../ui/QuickExercise'
@@ -240,14 +241,11 @@ export function RoutineEditor({ data, index, routine, onDone }: Props) {
             )
           })}
         </ol>
-        <select className={ui.select} value="" onChange={(e) => e.target.value && add(Number(e.target.value))}>
-          <option value="">+ Add an existing exercise</option>
-          {activeExercises(data).map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.name}
-            </option>
-          ))}
-        </select>
+        <ExercisePicker
+          exercises={data.exercises}
+          recent={[...new Set(data.sessions.flatMap((x) => x.session_exercises.map((se) => se.exercise_id)))]}
+          onPick={add}
+        />
         {creating ? (
           <QuickExercise
             profileId={data.profile.id}

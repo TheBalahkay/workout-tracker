@@ -9,6 +9,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 6,
+    date: '2026-12-08',
+    title: 'Cardio counts',
+    items: [
+      'Log cardio inside any workout: minutes plus steps or floors, miles / km / meters, or calories.',
+      'Cardio PRs for pace, distance, steps and longest session. Cardio earns XP and hits the boss too.',
+      'Adding an exercise now opens a searchable list with Strength / Cardio / Rehab and muscle filters.',
+    ],
+  },
+  {
     id: 5,
     date: '2026-12-04',
     title: 'Tell us what you think',

@@ -1,6 +1,7 @@
+import { ExercisePicker } from '../ui/ExercisePicker'
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { activeExercises, type AppData, type AppIndex } from '../data/appData'
+import type { AppData, AppIndex } from '../data/appData'
 import { addDays, localDate } from '../domain/dates'
 import { ghostBest } from '../domain/game'
 import { useGroupData } from '../data/groupData'
@@ -231,19 +232,11 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
             <RehabBlock key={r.id} block={r} track={tracksById.get(r.trackId)} onChange={setRehab} />
           ))}
 
-        <select
-          className={styles.add}
-          value=""
-          onChange={(e) => e.target.value && addExercise(Number(e.target.value))}
-          aria-label="Add exercise"
-        >
-          <option value="">+ Add exercise</option>
-          {activeExercises(data).map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.name}
-            </option>
-          ))}
-        </select>
+        <ExercisePicker
+          exercises={data.exercises}
+          recent={[...new Set(data.sessions.flatMap((x) => x.session_exercises.map((se) => se.exercise_id)))]}
+          onPick={addExercise}
+        />
         {creating ? (
           <QuickExercise
             profileId={data.profile.id}
