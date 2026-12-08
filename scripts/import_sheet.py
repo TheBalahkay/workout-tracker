@@ -8,7 +8,7 @@ Usage:
 Writes SQL only; it never talks to the database itself. The output contains personal data and must
 stay in archive/ (gitignored). IDs are deterministic (uuid5), so re-running is safe.
 
-Legacy cardio (the Conditioning tab) is intentionally not imported yet — cardio is being redesigned.
+Legacy cardio (the Conditioning tab) is imported separately as `Run` cardio — see AGENTS.md.
 """
 
 import re
