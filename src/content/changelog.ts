@@ -9,6 +9,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 5,
+    date: '2026-12-04',
+    title: 'Tell us what you think',
+    items: [
+      'More → Send feedback: report a bug or share an idea in a few taps.',
+      'This “What’s new” window will pop up whenever new features land (More → What’s new to read it again).',
+    ],
+  },
+  {
     id: 4,
     date: '2026-12-04',
     title: 'Game on',

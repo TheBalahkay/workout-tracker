@@ -10,6 +10,7 @@ import { WhatsNew } from '../../ui/WhatsNew'
 import { Coach } from './Coach'
 import { Customize } from './Customize'
 import { Exercises } from './Exercises'
+import { Feedback } from './Feedback'
 import { Invites } from './Invites'
 import { Rehab } from './Rehab'
 import { Resources } from './Resources'
@@ -18,7 +19,17 @@ import { Routines } from './Routines'
 import styles from './more.module.css'
 
 type Page =
-  'menu' | 'customize' | 'resources' | 'invites' | 'coach' | 'rehab' | 'routines' | 'exercises' | 'profile' | 'learn'
+  | 'menu'
+  | 'feedback'
+  | 'customize'
+  | 'resources'
+  | 'invites'
+  | 'coach'
+  | 'rehab'
+  | 'routines'
+  | 'exercises'
+  | 'profile'
+  | 'learn'
 
 interface Props {
   data: AppData
@@ -33,6 +44,7 @@ export function More({ data, index, insights, email }: Props) {
   const back = () => setPage('menu')
 
   if (page === 'coach') return <Coach data={data} index={index} insights={insights} onBack={back} />
+  if (page === 'feedback') return <Feedback data={data} onBack={back} />
   if (page === 'customize') return <Customize onBack={back} />
   if (page === 'resources') return <Resources data={data} onBack={back} />
   if (page === 'invites') return <Invites data={data} onBack={back} />
@@ -47,6 +59,11 @@ export function More({ data, index, insights, email }: Props) {
     { id: 'rehab', title: 'Rehab & pain', sub: 'Private rehab ladders with comfort check-ins', wip: true },
     { id: 'routines', title: 'Routines & split', sub: 'Rotation order, edit or create routines, copy a friend’s' },
     { id: 'exercises', title: 'Exercise library', sub: 'Add exercises, targets, increments, form cues' },
+    {
+      id: 'feedback',
+      title: 'Send feedback',
+      sub: data.profile.is_admin ? 'Report a bug or idea · triage everyone’s' : 'Report a bug or share an idea',
+    },
     { id: 'customize', title: 'Customize', sub: 'Color themes' },
     { id: 'profile', title: 'Profile', sub: 'Name, sex, height — used for standards and BMR' },
     { id: 'learn', title: 'Learn', sub: 'New to lifting? Start here' },

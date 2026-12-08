@@ -484,3 +484,12 @@
   height: 22px;
   border-radius: 50%;
 }
+
+.feedbackMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
