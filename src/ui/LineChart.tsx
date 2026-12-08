@@ -35,8 +35,10 @@ interface Props {
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
-const shortDate = (iso: string) => {
-  const [, m, d] = iso.split('-').map(Number)
+/** ISO dates become "M/D"; any other label (e.g. "Mon") is shown as-is. */
+const shortDate = (label: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(label)) return label
+  const [, m, d] = label.split('-').map(Number)
   return `${m}/${d}`
 }
 

@@ -358,6 +358,43 @@ export type Database = {
         }
         Relationships: []
       }
+      reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          profile_id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          profile_id: string
+          session_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          profile_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reactions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rehab_logs: {
         Row: {
           completed: boolean

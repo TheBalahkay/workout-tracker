@@ -209,6 +209,8 @@ const BOSSES = [
 export interface Raid {
   week: string
   boss: string
+  /** 1 + squad combo (max 5); each tier adds 25% HP. */
+  tier: number
   hp: number
   damage: number
   defeated: boolean
@@ -233,7 +235,8 @@ export function bossRaid(
   const week = weekStart(today)
   const fourWeeksAgo = addDays(week, -28)
   const active = new Set(sessions.filter((s) => s.performedOn >= fourWeeksAgo).map((s) => s.memberId))
-  const hp = Math.max(30, active.size * 30)
+  const tier = Math.min(5, 1 + squadCombo(sessions, week))
+  const hp = Math.round(Math.max(30, active.size * 30) * (1 + 0.25 * (tier - 1)))
   const byMember = new Map<string, number>()
   for (const s of sessions) {
     if (s.performedOn < week || s.performedOn > addDays(week, 6)) continue
@@ -248,7 +251,7 @@ export function bossRaid(
   }
   const damage = [...byMember.values()].reduce((a, b) => a + b, 0)
   const index = Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * 86_400_000)) % BOSSES.length
-  return { week, boss: BOSSES[index], hp, damage: Math.min(damage, hp), defeated: damage >= hp, byMember }
+  return { week, boss: BOSSES[index], tier, hp, damage: Math.min(damage, hp), defeated: damage >= hp, byMember }
 }
 
 /** Best e1RM a rival had on a lift before a date — the "ghost" to beat. */
@@ -268,4 +271,160 @@ export const SHIELD_RULES = { rehabDaysNeeded: 2, maxPer8Weeks: 2 } as const
 export function canUseShield(rehabDaysThisWeek: number, shieldWeeks: string[], week: string): boolean {
   const recent = shieldWeeks.filter((w) => w >= addDays(week, -56) && w !== week)
   return rehabDaysThisWeek >= SHIELD_RULES.rehabDaysNeeded && recent.length < SHIELD_RULES.maxPer8Weeks
+}
+
+// ── This week in the group ──────────────────────────────────────────────────
+export interface WeekSession extends RaidSession {
+  startedAt: string | null
+  routineTags: string[]
+}
+
+/** Cumulative working sets (or boss damage) per member for each day Mon–Sun of `week`. */
+export function weekSeries(
+  sessions: RaidSession[],
+  week: string,
+  metric: 'sets' | 'damage',
+  bestWeight: (memberId: string, exerciseId: number) => number,
+): Map<string, number[]> {
+  const out = new Map<string, number[]>()
+  for (const s of sessions) {
+    const day = Math.round((Date.parse(`${s.performedOn}T12:00:00Z`) - Date.parse(`${week}T12:00:00Z`)) / 86_400_000)
+    if (day < 0 || day > 6) continue
+    let n = 0
+    for (const log of s.logs) {
+      const hits = log.sets.filter((set) => isWorkingSet(set, log.unit, bestWeight(s.memberId, log.exerciseId))).length
+      n += metric === 'damage' ? hits * (log.hitTarget ? 2 : 1) : hits
+      if (metric === 'damage' && log.unit === 'min') n += Math.min(12, Math.floor(cardioMinutes([log]) / 5))
+    }
+    const series = out.get(s.memberId) ?? Array(7).fill(0)
+    for (let d = day; d < 7; d++) series[d] += n
+    out.set(s.memberId, series)
+  }
+  return out
+}
+
+/** Lifts at least two people logged since `since`, most shared first. */
+export function sharedLifts(sessions: RaidSession[], since: string): number[] {
+  const who = new Map<number, Set<string>>()
+  for (const s of sessions) {
+    if (s.performedOn < since) continue
+    for (const l of s.logs) who.set(l.exerciseId, (who.get(l.exerciseId) ?? new Set()).add(s.memberId))
+  }
+  return [...who]
+    .filter(([, m]) => m.size >= 2)
+    .sort((a, b) => b[1].size - a[1].size)
+    .map(([id]) => id)
+}
+
+export interface Superlative {
+  id: string
+  title: string
+  memberId: string
+  detail: string
+}
+
+/** Fun weekly awards that celebrate effort, not just all-time PRs. */
+export function superlatives(
+  sessions: WeekSession[],
+  week: string,
+  bestWeight: (memberId: string, exerciseId: number) => number,
+): Superlative[] {
+  const inWeek = sessions.filter((s) => s.performedOn >= week && s.performedOn <= addDays(week, 6))
+  const out: Superlative[] = []
+  const top = <T>(items: [string, number, T][], pick: 'max' | 'min') =>
+    items.length ? items.reduce((a, b) => ((pick === 'max' ? b[1] > a[1] : b[1] < a[1]) ? b : a)) : null
+
+  const heaviest = top(
+    inWeek.flatMap((s) =>
+      s.logs
+        .filter((l) => l.unit === 'lbs' || l.unit === 'kg')
+        .flatMap((l) => l.sets.map((x) => [s.memberId, x.weight ?? 0, x.reps] as [string, number, number | null])),
+    ),
+    'max',
+  )
+  if (heaviest && heaviest[1] > 0)
+    out.push({ id: 'heavy', title: 'Heavy Hitter', memberId: heaviest[0], detail: `${heaviest[1]} lbs top set` })
+
+  const perMember = new Map<string, { sets: number; onTarget: number; cardio: number }>()
+  for (const s of inWeek) {
+    const m = perMember.get(s.memberId) ?? { sets: 0, onTarget: 0, cardio: 0 }
+    for (const l of s.logs) {
+      const hits = l.sets.filter((x) => isWorkingSet(x, l.unit, bestWeight(s.memberId, l.exerciseId))).length
+      m.sets += hits
+      if (l.hitTarget) m.onTarget += hits
+      if (l.unit === 'min') m.cardio += cardioMinutes([l])
+    }
+    perMember.set(s.memberId, m)
+  }
+  const most = top(
+    [...perMember].map(([id, m]) => [id, m.sets, null] as [string, number, null]),
+    'max',
+  )
+  if (most && most[1] > 0)
+    out.push({ id: 'volume', title: 'Volume Machine', memberId: most[0], detail: `${most[1]} working sets` })
+  const sniper = top(
+    [...perMember]
+      .filter(([, m]) => m.sets >= 6)
+      .map(([id, m]) => [id, m.onTarget / m.sets, null] as [string, number, null]),
+    'max',
+  )
+  if (sniper && sniper[1] > 0)
+    out.push({
+      id: 'sniper',
+      title: 'Target Sniper',
+      memberId: sniper[0],
+      detail: `${Math.round(sniper[1] * 100)}% of sets on target`,
+    })
+  const engine = top(
+    [...perMember].map(([id, m]) => [id, m.cardio, null] as [string, number, null]),
+    'max',
+  )
+  if (engine && engine[1] >= 10)
+    out.push({
+      id: 'engine',
+      title: 'Engine Room',
+      memberId: engine[0],
+      detail: `${Math.round(engine[1])} cardio minutes`,
+    })
+
+  const hours = inWeek
+    .filter((s) => s.startedAt)
+    .map((s) => {
+      const d = new Date(s.startedAt!)
+      return [s.memberId, d.getHours() + d.getMinutes() / 60, null] as [string, number, null]
+    })
+  const early = top(hours, 'min')
+  const late = top(hours, 'max')
+  const clock = (h: number) =>
+    new Date(2000, 0, 1, Math.floor(h), Math.round((h % 1) * 60)).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+    })
+  if (early && early[1] < 8)
+    out.push({ id: 'early', title: 'Early Bird', memberId: early[0], detail: `started at ${clock(early[1])}` })
+  if (late && late[1] >= 20)
+    out.push({ id: 'late', title: 'Night Owl', memberId: late[0], detail: `started at ${clock(late[1])}` })
+
+  const grit = inWeek.find((s) => s.routineTags.some((t) => t === 'rehab' || t === 'injury recovery'))
+  if (grit) out.push({ id: 'grit', title: 'Rehab Grit', memberId: grit.memberId, detail: 'put in the recovery work' })
+  return out
+}
+
+/**
+ * Squad combo: consecutive finished weeks (before `week`) in which every member active that week
+ * trained on 2+ days. Each combo week makes the boss one tier tougher (+25% HP), up to tier 5.
+ */
+export function squadCombo(sessions: RaidSession[], week: string): number {
+  let combo = 0
+  for (let wk = addDays(week, -7); combo < 52; wk = addDays(wk, -7)) {
+    const days = new Map<string, Set<string>>()
+    for (const s of sessions) {
+      if (s.performedOn < addDays(wk, -21) || s.performedOn > addDays(wk, 6)) continue
+      if (!days.has(s.memberId)) days.set(s.memberId, new Set())
+      if (s.performedOn >= wk) days.get(s.memberId)!.add(s.performedOn)
+    }
+    if (days.size < 2 || [...days.values()].some((d) => d.size < 2)) break
+    combo++
+  }
+  return combo
 }

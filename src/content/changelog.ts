@@ -9,6 +9,19 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 8,
+    date: '2026-12-08',
+    title: 'Group got fun',
+    items: [
+      'This Week chart: everyone’s working sets or boss damage on one Mon–Sun graph.',
+      'Weekly awards: Heavy Hitter, Volume Machine, Target Sniper, Engine Room, Early Bird, Night Owl, Rehab Grit.',
+      'React to any workout with 🔥 💪 🛡️ 💀.',
+      'Squad combo: when everyone trains 2+ days in a week, next week’s boss levels up.',
+      'The leaderboard auto-rotates through lifts you share — pick one to pin it.',
+      'Updates now show a “Reload” banner instead of crashing the app.',
+    ],
+  },
+  {
     id: 7,
     date: '2026-12-08',
     title: 'Steal a split',

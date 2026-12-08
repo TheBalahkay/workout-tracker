@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AppData, AppIndex } from '../../data/appData'
 import { useGroupData } from '../../data/groupData'
 import { buildGroupInsights } from '../../data/groupInsights'
@@ -11,6 +11,11 @@ import { COLORS } from '../../ui/constants'
 import { LineChart, type Series } from '../../ui/LineChart'
 import { BossRaid, RivalPicker } from './BossRaid'
 import { ProfilePage } from './ProfilePage'
+import { Reactions } from './Reactions'
+import { ThisWeek } from './ThisWeek'
+import { groupGameData } from '../../data/groupGame'
+import { sharedLifts } from '../../domain/game'
+import { addDays, localDate } from '../../domain/dates'
 import { SessionView } from './SessionView'
 import styles from './group.module.css'
 
@@ -31,7 +36,19 @@ export default function Group({
   const group = useGroupData()
   const insights = useMemo(() => (group.data ? buildGroupInsights(group.data, data) : null), [group.data, data])
   const exerciseNames = useMemo(() => new Map(data.exercises.map((e) => [e.id, e.name])), [data.exercises])
+  // null = auto-rotate. Component state, so reopening the tab always starts on auto again.
   const [picked, setPicked] = useState<number | null>(null)
+  const [rotation, setRotation] = useState(0)
+  const rotationList = useMemo(() => {
+    if (!group.data || !insights) return []
+    const shared = sharedLifts(groupGameData(group.data, data).sessions, addDays(localDate(), -14))
+    return [...new Set([...shared, ...insights.popularExercises])].slice(0, 8)
+  }, [group.data, data, insights])
+  useEffect(() => {
+    if (picked !== null || rotationList.length < 2) return
+    const id = setInterval(() => setRotation((r) => r + 1), 6000)
+    return () => clearInterval(id)
+  }, [picked, rotationList.length])
   const [view, setView] = useState<{ kind: 'session' | 'profile'; id: string } | null>(null)
 
   if (group.isPending) return <p className={ui.muted}>Loading the crew…</p>
@@ -76,13 +93,14 @@ export default function Group({
   const sessionFor = (memberId: string, date: string) =>
     group.data.sessions.find((s) => s.profile_id === memberId && s.performed_on === date)?.id
 
-  const exerciseId = picked ?? insights.popularExercises[0] ?? null
+  const exerciseId = picked ?? rotationList[rotation % Math.max(1, rotationList.length)] ?? null
   const colorOf = new Map(insights.members.map((m, i) => [m.id, MEMBER_COLORS[i % MEMBER_COLORS.length]]))
   const me = data.profile.id
 
   return (
     <div>
       <BossRaid group={group.data} data={data} colorOf={colorOf} />
+      <ThisWeek group={group.data} data={data} colorOf={colorOf} />
       <Section title="Wins this week">
         {insights.wins.length === 0 ? (
           <Empty>No PRs this week yet. Be the first.</Empty>
@@ -141,10 +159,13 @@ export default function Group({
       <Section title="Leaderboard">
         <select
           className={ui.select}
-          value={exerciseId ?? ''}
-          onChange={(e) => setPicked(Number(e.target.value))}
+          value={picked ?? ''}
+          onChange={(e) => setPicked(e.target.value ? Number(e.target.value) : null)}
           aria-label="Leaderboard exercise"
         >
+          <option value="">
+            Auto-rotate{exerciseId !== null && picked === null ? ` · ${exerciseNames.get(exerciseId)}` : ''}
+          </option>
           {[...insights.logs.keys()]
             .sort((a, b) => (exerciseNames.get(a) ?? '').localeCompare(exerciseNames.get(b) ?? ''))
             .map((id) => (
@@ -168,19 +189,22 @@ export default function Group({
         {insights.feed.length === 0 && <Empty>No workouts in the last 30 days.</Empty>}
         <div className={ui.list}>
           {insights.feed.map(({ session, name, prCount }) => (
-            <button key={session.id} type="button" className={styles.feedItem} onClick={() => openSession(session.id)}>
-              <span className={styles.dot} style={{ background: colorOf.get(session.profile_id) }} />
-              <div className={styles.feedBody}>
-                <p>
-                  <strong>{name}</strong> · {session.routine?.name ?? 'Workout'}
-                </p>
-                <p className={ui.muted}>
-                  {fmtDay(session.performed_on)} · {plural(session.session_exercises.length, 'exercise')}
-                  {commentCount(session.id) > 0 && ` · ${plural(commentCount(session.id), 'comment')}`}
-                </p>
-              </div>
-              {prCount > 0 && <span className={`${ui.chip} ${ui.chipPr}`}>{prCount} PR</span>}
-            </button>
+            <div key={session.id} className={styles.feedWrap}>
+              <button type="button" className={styles.feedItem} onClick={() => openSession(session.id)}>
+                <span className={styles.dot} style={{ background: colorOf.get(session.profile_id) }} />
+                <div className={styles.feedBody}>
+                  <p>
+                    <strong>{name}</strong> · {session.routine?.name ?? 'Workout'}
+                  </p>
+                  <p className={ui.muted}>
+                    {fmtDay(session.performed_on)} · {plural(session.session_exercises.length, 'exercise')}
+                    {commentCount(session.id) > 0 && ` · ${plural(commentCount(session.id), 'comment')}`}
+                  </p>
+                </div>
+                {prCount > 0 && <span className={`${ui.chip} ${ui.chipPr}`}>{prCount} PR</span>}
+              </button>
+              <Reactions group={group.data} sessionId={session.id} me={me} />
+            </div>
           ))}
         </div>
       </Section>

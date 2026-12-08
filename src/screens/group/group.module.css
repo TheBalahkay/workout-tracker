@@ -362,3 +362,68 @@ button.feedItem {
   gap: 8px;
   margin-top: 16px;
 }
+
+.raidTier {
+  color: #f59e0b;
+  font-size: 18px;
+}
+
+.awards {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.award {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 14px;
+  background: var(--bg-raised);
+  font-size: 13px;
+}
+
+.awardTitle {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.reactions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.reactions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--bg-input);
+  font-size: 15px;
+}
+
+.reactions button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.reactions span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.feedWrap {
+  display: flex;
+  flex-direction: column;
+}

@@ -10,6 +10,7 @@ import { prTimeline } from '../../domain/prs'
 import { BackHeader } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { Comments } from './Comments'
+import { Reactions } from './Reactions'
 import styles from './group.module.css'
 
 interface Props {
@@ -43,7 +44,8 @@ export function SessionView({ session, group, insights, data, index, onStartWork
         · {date}
       </p>
 
-      <div className={ui.list}>
+      <Reactions group={group} sessionId={session.id} me={data.profile.id} />
+      <div className={ui.list} style={{ marginTop: 12 }}>
         {session.session_exercises.map((se) => {
           const exercise = exercises.get(se.exercise_id)
           if (!exercise) return null

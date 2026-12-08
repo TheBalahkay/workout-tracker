@@ -148,6 +148,11 @@ Game mechanics (built, `src/domain/game.ts`, all derived from logged data):
   set, 2 on a target-hit lift). Ghost rival = `profiles.preferences.rival`; shown on workout cards.
 - Recovery shields (`streak_shields`, group-readable): a week that neither breaks nor extends a
   streak; requires 2 rehab days that week, max 2 per 8 weeks.
+Group fun: This Week chart + weekly superlatives (`weekSeries`, `superlatives`), shared-lift
+leaderboard auto-rotation (6 s, resets to auto on remount), `reactions` table (group-readable), squad
+combo raising boss tier (+25% HP per tier, max 5). `src/data/groupGame.ts` adapts group data.
+PWA updates: `registerType: 'prompt'` + `src/ui/UpdatePrompt.tsx` banner; `lazyWithReload` reloads
+once on a missing chunk; `ErrorBoundary` wraps tabs. Never switch back to autoUpdate.
 Themes: `data-theme` on <html> (iron/ember/ocean/grape/light) via `applyTheme()`, saved per device.
 Use `var(--accent)` / `color-mix(...)` for accent tints, never hard-coded lime.
 Later / maybe a companion app: pixel avatar, quests.

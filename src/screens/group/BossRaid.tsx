@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { AppData } from '../../data/appData'
 import type { GroupData } from '../../data/groupData'
-import { hitTarget } from '../../data/insights'
 import { api, useApi } from '../../data/mutations'
-import { resolveExercise } from '../../domain/config'
 import { localDate } from '../../domain/dates'
-import { bossRaid, type RaidSession } from '../../domain/game'
-import type { Unit } from '../../domain/types'
+import { bossRaid } from '../../domain/game'
+import { groupGameData } from '../../data/groupGame'
 import { ProgressBar, Section } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import styles from './group.module.css'
@@ -15,29 +13,8 @@ import styles from './group.module.css'
 export function BossRaid({ group, data, colorOf }: { group: GroupData; data: AppData; colorOf: Map<string, string> }) {
   const [today] = useState(() => localDate())
   const raid = useMemo(() => {
-    const exercises = new Map(data.exercises.map((e) => [e.id, e]))
-    const best = new Map<string, number>()
-    const sessions: RaidSession[] = group.sessions.map((s) => ({
-      memberId: s.profile_id,
-      performedOn: s.performed_on,
-      logs: s.session_exercises.flatMap((se) => {
-        const exercise = exercises.get(se.exercise_id)
-        if (!exercise) return []
-        const sets = se.sets.map((x) => ({ reps: x.reps, weight: x.weight, durationSec: x.duration_sec }))
-        const key = `${s.profile_id}|${se.exercise_id}`
-        best.set(key, Math.max(best.get(key) ?? 0, ...sets.map((x) => x.weight ?? 0)))
-        return [
-          {
-            performedOn: s.performed_on,
-            exerciseId: se.exercise_id,
-            unit: exercise.unit as Unit,
-            sets,
-            hitTarget: hitTarget(resolveExercise(exercise), sets),
-          },
-        ]
-      }),
-    }))
-    return bossRaid(sessions, today, (m, e) => best.get(`${m}|${e}`) ?? 0)
+    const game = groupGameData(group, data)
+    return bossRaid(game.sessions, today, game.bestWeight)
   }, [group, data, today])
   const names = new Map(group.profiles.map((p) => [p.id, p.display_name]))
   const remaining = Math.max(0, raid.hp - raid.damage)
@@ -46,12 +23,16 @@ export function BossRaid({ group, data, colorOf }: { group: GroupData; data: App
     <Section title="Weekly boss raid">
       <div className={`${ui.card} ${styles.raid} ${raid.defeated ? styles.raidWon : ''}`}>
         <div className={styles.raidHead}>
-          <span className={styles.raidBoss}>{raid.boss}</span>
+          <span className={styles.raidBoss}>
+            {raid.boss}
+            {raid.tier > 1 && <span className={styles.raidTier}> Lv. {raid.tier}</span>}
+          </span>
           <span className={styles.raidHp}>{raid.defeated ? 'DEFEATED' : `${remaining} / ${raid.hp} HP`}</span>
         </div>
         <ProgressBar value={remaining / raid.hp} color={raid.defeated ? 'var(--accent)' : '#ef4444'} />
         <p className={ui.muted}>
-          Every working set this week deals 1 damage — 2 when every set on that lift hits its target. Resets Monday.
+          Every working set deals 1 damage (2 when every set on that lift hits target); cardio deals 1 per 5 minutes.
+          Resets Monday. When everyone trains 2+ days in a week, next week’s boss levels up.
         </p>
         {raid.byMember.size > 0 && (
           <div className={styles.raidHits}>

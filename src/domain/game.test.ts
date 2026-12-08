@@ -164,3 +164,61 @@ describe('cardio', () => {
     expect(raid.damage).toBe(5)
   })
 })
+
+describe('group week', () => {
+  const lift = (date: string, id = 1, weight = 100, hitTarget = false) => ({
+    performedOn: date,
+    exerciseId: id,
+    unit: 'lbs' as const,
+    sets: [set(8, weight), set(8, weight)],
+    hitTarget,
+  })
+  const s = (
+    memberId: string,
+    date: string,
+    logs = [lift(date)],
+    startedAt: string | null = null,
+    routineTags: string[] = [],
+  ) => ({ memberId, performedOn: date, logs, startedAt, routineTags })
+
+  it('builds cumulative daily series', async () => {
+    const { weekSeries } = await import('./game')
+    const series = weekSeries([s('a', '2026-11-30'), s('a', '2026-12-02')], '2026-11-30', 'sets', () => 100)
+    expect(series.get('a')).toEqual([2, 2, 4, 4, 4, 4, 4])
+  })
+
+  it('finds lifts two people share', async () => {
+    const { sharedLifts } = await import('./game')
+    expect(
+      sharedLifts(
+        [s('a', '2026-12-01'), s('b', '2026-12-02'), s('b', '2026-12-02', [lift('2026-12-02', 2)])],
+        '2026-11-20',
+      ),
+    ).toEqual([1])
+  })
+
+  it('hands out superlatives', async () => {
+    const { superlatives } = await import('./game')
+    const awards = superlatives(
+      [
+        s(
+          'a',
+          '2026-12-01',
+          [lift('2026-12-01', 1, 225, true), lift('2026-12-01', 2, 100, true), lift('2026-12-01', 3, 100, true)],
+          '2026-12-01T06:15:00',
+        ),
+        s('b', '2026-12-02', [lift('2026-12-02')], null, ['rehab']),
+      ],
+      '2026-11-30',
+      () => 100,
+    )
+    expect(awards.map((a) => `${a.id}:${a.memberId}`)).toEqual(['heavy:a', 'volume:a', 'sniper:a', 'early:a', 'grit:b'])
+  })
+
+  it('raises the boss tier on squad combo weeks', async () => {
+    const { squadCombo } = await import('./game')
+    const both = ['a', 'b'].flatMap((m) => [s(m, '2026-11-23'), s(m, '2026-11-25')])
+    expect(squadCombo(both, '2026-11-30')).toBe(1)
+    expect(bossRaid(both, '2026-12-01', () => 100).tier).toBe(2)
+  })
+})
