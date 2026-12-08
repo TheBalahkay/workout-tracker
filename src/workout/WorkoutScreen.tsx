@@ -65,6 +65,7 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
     return new Map(notes.filter((n) => n.exerciseId !== undefined).map((n) => [n.exerciseId!, n.message]))
   }, [data.painLogs, index, draft.performedOn])
   const rehab = draft.rehab ?? []
+  const tracksById = new Map(data.rehabTracks.map((t) => [t.id, t]))
   const setRehab = (next: DraftRehab) =>
     updateDraft((d) => ({ ...d, rehab: (d.rehab ?? []).map((r) => (r.id === next.id ? next : r)) }))
   const [openIds, setOpenIds] = useState<Set<string>>(() => {
@@ -170,7 +171,7 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
         {rehab
           .filter((r) => r.position === 'start')
           .map((r) => (
-            <RehabBlock key={r.id} block={r} onChange={setRehab} />
+            <RehabBlock key={r.id} block={r} track={tracksById.get(r.trackId)} onChange={setRehab} />
           ))}
         {draft.exercises.map((ex, i) => {
           const config = index.config(ex.exerciseId, ex.targetReps)
@@ -197,7 +198,7 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
         {rehab
           .filter((r) => r.position === 'end')
           .map((r) => (
-            <RehabBlock key={r.id} block={r} onChange={setRehab} />
+            <RehabBlock key={r.id} block={r} track={tracksById.get(r.trackId)} onChange={setRehab} />
           ))}
 
         <select

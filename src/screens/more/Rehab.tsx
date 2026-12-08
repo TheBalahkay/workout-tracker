@@ -4,9 +4,10 @@ import type { Json } from '../../lib/database.types'
 import { api, useApi } from '../../data/mutations'
 import { localDate } from '../../domain/dates'
 import { BODY_AREAS, REHAB_TEMPLATES, rehabSuggestion, type BodyArea, type RehabStep } from '../../domain/rehab'
-import { BackHeader, Empty, Section, WipBadge } from '../../ui/common'
+import { BackHeader, Section, WipBadge } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { PAIN_DISCLAIMER, PainPicker } from '../../ui/PainPicker'
+import { RehabActions } from '../../ui/RehabActions'
 import styles from './more.module.css'
 
 const INTEGRATIONS = [
@@ -25,269 +26,183 @@ interface Props {
 }
 
 export function Rehab({ data, onBack }: Props) {
-  const [view, setView] = useState<'list' | 'new' | string>('list')
+  const [view, setView] = useState<'list' | 'custom' | string>('list')
   const track = data.rehabTracks.find((t) => t.id === view)
 
-  if (view === 'new') return <Wizard data={data} onDone={(id) => setView(id ?? 'list')} />
+  if (view === 'custom') return <CustomTrack data={data} onDone={(id) => setView(id ?? 'list')} />
   if (track) return <TrackDetail data={data} track={track} onBack={() => setView('list')} />
 
   return (
     <div>
-      <BackHeader
-        title="Rehab"
-        onBack={onBack}
-        action={
-          <button type="button" className={styles.linkButton} onClick={() => setView('new')}>
-            + New
-          </button>
-        }
-      />
+      <BackHeader title="Rehab" onBack={onBack} />
       <p className={styles.hint}>
-        <WipBadge /> Rehab is a work in progress — the ladders are placeholders we’re still shaping. Private to you;
-        friends never see rehab or pain data. You can also tag any routine “rehab” to build a full rehab session.
+        <WipBadge /> Rehab is a work in progress. Private to you — friends never see rehab or pain data.
       </p>
-      <Section title="Your tracks">
-        {data.rehabTracks.length === 0 && (
-          <Empty>No rehab tracks yet. Start one for a body part that needs care.</Empty>
-        )}
-        <div className={ui.list}>
-          {data.rehabTracks.map((t) => {
-            const step = t.steps[t.current_step]
-            return (
-              <button key={t.id} type="button" className={ui.row} onClick={() => setView(t.id)}>
-                <div className={styles.menuText}>
-                  <span className={styles.menuTitle}>{t.title}</span>
-                  <span className={ui.muted}>
-                    Step {t.current_step + 1}/{t.steps.length}: {step?.name || 'unnamed'} ·{' '}
-                    {INTEGRATIONS.find((i) => i.id === t.integration)?.label}
-                  </span>
-                </div>
-                <span className={styles.chevron}>›</span>
-              </button>
-            )
-          })}
-        </div>
+
+      {data.rehabTracks.length > 0 && (
+        <Section title="Your active paths">
+          <div className={ui.list}>
+            {data.rehabTracks.map((t) => {
+              const step = t.steps[t.current_step]
+              return (
+                <button key={t.id} type="button" className={ui.row} onClick={() => setView(t.id)}>
+                  <div className={styles.menuText}>
+                    <span className={styles.menuTitle}>{t.title}</span>
+                    <span className={ui.muted}>
+                      Step {t.current_step + 1}/{t.steps.length}: {step?.name || 'unnamed'} ·{' '}
+                      {INTEGRATIONS.find((i) => i.id === t.integration)?.label}
+                    </span>
+                  </div>
+                  <span className={styles.chevron}>›</span>
+                </button>
+              )
+            })}
+          </div>
+        </Section>
+      )}
+
+      <Section title="Start a recovery path">
+        <RecoveryPathPicker data={data} onStarted={setView} />
+        <button type="button" className={ui.secondary} onClick={() => setView('custom')}>
+          + Build my own (e.g. a physio’s plan)
+        </button>
       </Section>
       <p className={styles.disclaimer}>{PAIN_DISCLAIMER}</p>
     </div>
   )
 }
 
-function Wizard({ data, onDone }: { data: AppData; onDone: (trackId?: string) => void }) {
-  const [step, setStep] = useState(1)
-  const [area, setArea] = useState<BodyArea>('lower_back')
-  const [baseline, setBaseline] = useState<number | null>(null)
-  const [equipment, setEquipment] = useState('')
-  const [templateKey, setTemplateKey] = useState<string | null>(
-    () => REHAB_TEMPLATES.find((t) => t.bodyArea === 'lower_back')?.key ?? null,
+/** One-tap preset paths grouped by body area. Starting one copies its steps into your own track. */
+export function RecoveryPathPicker({
+  data,
+  onStarted,
+  only,
+}: {
+  data: AppData
+  onStarted: (trackId: string) => void
+  only?: BodyArea
+}) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const active = new Set(data.rehabTracks.map((t) => t.template_key))
+  const areas = BODY_AREAS.filter((a) => (!only || a.id === only) && REHAB_TEMPLATES.some((t) => t.bodyArea === a.id))
+
+  return (
+    <div className={styles.form}>
+      {areas.map((area) => (
+        <div key={area.id} className={styles.form}>
+          <h4 className={ui.kicker}>{area.label}</h4>
+          {REHAB_TEMPLATES.filter((t) => t.bodyArea === area.id).map((t) => (
+            <article key={t.key} className={`${ui.card} ${styles.preset}`}>
+              <p className={styles.menuTitle}>{t.title}</p>
+              <p className={styles.presetSummary}>{t.summary}</p>
+              <div className={styles.tagFilter}>
+                {t.equipment.map((e) => (
+                  <span key={e} className={`${ui.chip} ${ui.chipMuted}`}>
+                    {e}
+                  </span>
+                ))}
+                <span className={`${ui.chip} ${ui.chipMuted}`}>{t.steps.length} steps</span>
+              </div>
+              {t.source && (
+                <p className={styles.hint}>
+                  <a href={t.source.url} target="_blank" rel="noopener noreferrer" className={styles.sourceLink}>
+                    {t.source.label} ↗
+                  </a>{' '}
+                  · not affiliated
+                </p>
+              )}
+              {!t.reviewed && <p className={styles.hint}>Draft — check the steps against the source videos.</p>}
+              <button
+                type="button"
+                className={ui.primary}
+                disabled={busy !== null || active.has(t.key)}
+                onClick={async () => {
+                  setBusy(t.key)
+                  try {
+                    const id = await api.createRehabTrack({
+                      profile_id: data.profile.id,
+                      title: t.title,
+                      body_area: t.bodyArea,
+                      template_key: t.key,
+                      steps: t.steps as unknown as Json[],
+                      current_step: 0,
+                      integration: t.defaultIntegration,
+                      routine_ids: [],
+                      started_on: localDate(),
+                    })
+                    onStarted(id)
+                  } catch {
+                    alert('Couldn’t start it — check your connection and try again.')
+                  }
+                  setBusy(null)
+                }}
+              >
+                {active.has(t.key) ? 'Already active' : busy === t.key ? 'Starting…' : 'Start this path'}
+              </button>
+            </article>
+          ))}
+        </div>
+      ))}
+    </div>
   )
-  const [startStep, setStartStep] = useState(0)
-  const [integration, setIntegration] = useState<Integration>('warmup')
-  const [routineIds, setRoutineIds] = useState<string[]>([])
+}
+
+function CustomTrack({ data, onDone }: { data: AppData; onDone: (trackId?: string) => void }) {
+  const [area, setArea] = useState<BodyArea>('shoulders')
   const [title, setTitle] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const templates = REHAB_TEMPLATES.filter((t) => t.bodyArea === area)
-  const template = REHAB_TEMPLATES.find((t) => t.key === templateKey) ?? null
-  const steps = template?.steps ?? [blankStep()]
-
-  async function create() {
-    setSaving(true)
-    try {
-      const id = await api.createRehabTrack({
-        profile_id: data.profile.id,
-        title: title.trim() || template?.title || `${areaLabel(area)} rehab`,
-        body_area: area,
-        template_key: template?.key ?? null,
-        steps: steps as unknown as Json[],
-        current_step: Math.min(startStep, steps.length - 1),
-        baseline_pain: baseline,
-        equipment: equipment.trim() || null,
-        integration,
-        routine_ids: integration === 'daily' ? [] : routineIds,
-        started_on: localDate(),
-      })
-      onDone(id)
-    } catch {
-      setSaving(false)
-      alert('Couldn’t create the track — check your connection and try again.')
-    }
-  }
-
   return (
     <div>
-      <BackHeader title={`New rehab · ${step}/4`} onBack={() => (step === 1 ? onDone() : setStep(step - 1))} />
-
-      {step === 1 && (
-        <div className={styles.form}>
-          <label className={ui.label}>
-            Body area
-            <select
-              className={ui.select}
-              value={area}
-              onChange={(e) => {
-                const next = e.target.value as BodyArea
-                setArea(next)
-                setTemplateKey(REHAB_TEMPLATES.find((t) => t.bodyArea === next)?.key ?? null)
-                setStartStep(0)
-              }}
-            >
-              {BODY_AREAS.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className={ui.label}>
-            How does it feel day to day right now?
-            <PainPicker value={baseline} onChange={setBaseline} />
-          </div>
-          <label className={ui.label}>
-            Equipment you have (optional)
-            <input
-              className={ui.input}
-              placeholder="e.g. bands, back extension bench, dumbbells"
-              value={equipment}
-              onChange={(e) => setEquipment(e.target.value)}
-            />
-          </label>
-          <button type="button" className={ui.primary} onClick={() => setStep(2)}>
-            Next
-          </button>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className={styles.form}>
-          <p className={styles.hint}>
-            Starter ladders are placeholders built from general principles — edit any step later.
-          </p>
-          <div className={ui.list}>
-            {templates.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                className={`${ui.row} ${templateKey === t.key ? styles.chosen : ''}`}
-                onClick={() => {
-                  setTemplateKey(t.key)
-                  setStartStep(0)
-                }}
-              >
-                <div className={styles.menuText}>
-                  <span className={styles.menuTitle}>{t.title}</span>
-                  <span className={ui.muted}>{t.summary}</span>
-                </div>
-              </button>
+      <BackHeader title="Build my own" onBack={() => onDone()} />
+      <div className={styles.form}>
+        <label className={ui.label}>
+          Name
+          <input
+            className={ui.input}
+            placeholder="e.g. Physio plan — left shoulder"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+        <label className={ui.label}>
+          Body area
+          <select className={ui.select} value={area} onChange={(e) => setArea(e.target.value as BodyArea)}>
+            {BODY_AREAS.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.label}
+              </option>
             ))}
-            <button
-              type="button"
-              className={`${ui.row} ${templateKey === null ? styles.chosen : ''}`}
-              onClick={() => setTemplateKey(null)}
-            >
-              <div className={styles.menuText}>
-                <span className={styles.menuTitle}>Build my own</span>
-                <span className={ui.muted}>Start with one blank step — good for a physio’s plan</span>
-              </div>
-            </button>
-          </div>
-          {template && (
-            <Section title="Where should you start?">
-              <ol className={styles.ladder}>
-                {template.steps.map((s, i) => (
-                  <li key={s.name}>
-                    <button
-                      type="button"
-                      className={`${styles.ladderStep} ${startStep === i ? styles.chosen : ''}`}
-                      onClick={() => setStartStep(i)}
-                    >
-                      <strong>
-                        {i + 1}. {s.name}
-                      </strong>
-                      <span>{s.prescription}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <p className={styles.hint}>When in doubt, start lower — it’s easy to step up.</p>
-            </Section>
-          )}
-          <button type="button" className={ui.primary} onClick={() => setStep(3)}>
-            Next
-          </button>
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className={styles.form}>
-          <div className={ui.list}>
-            {INTEGRATIONS.map((i) => (
-              <button
-                key={i.id}
-                type="button"
-                className={`${ui.row} ${integration === i.id ? styles.chosen : ''}`}
-                onClick={() => setIntegration(i.id)}
-              >
-                <div className={styles.menuText}>
-                  <span className={styles.menuTitle}>{i.label}</span>
-                  <span className={ui.muted}>{i.sub}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-          {integration !== 'daily' && (
-            <Section title="Which workouts? (none = every workout)">
-              {data.routines.map((r) => (
-                <label key={r.id} className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={routineIds.includes(r.id)}
-                    onChange={(e) =>
-                      setRoutineIds((ids) => (e.target.checked ? [...ids, r.id] : ids.filter((x) => x !== r.id)))
-                    }
-                  />
-                  {r.name}
-                </label>
-              ))}
-            </Section>
-          )}
-          <button type="button" className={ui.primary} onClick={() => setStep(4)}>
-            Next
-          </button>
-        </div>
-      )}
-
-      {step === 4 && (
-        <div className={styles.form}>
-          <label className={ui.label}>
-            Name
-            <input
-              className={ui.input}
-              placeholder={template?.title ?? `${areaLabel(area)} rehab`}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </label>
-          <div className={ui.card}>
-            <p>
-              <strong>Starting at:</strong> {steps[Math.min(startStep, steps.length - 1)].name || 'your first step'}
-            </p>
-            <p className={ui.muted}>
-              {INTEGRATIONS.find((i) => i.id === integration)?.label}
-              {integration !== 'daily' &&
-                ` · ${routineIds.length ? routineIds.map((id) => data.routines.find((r) => r.id === id)?.name).join(', ') : 'every workout'}`}
-            </p>
-            <p className={styles.hint}>
-              After each session you’ll rate discomfort 0–10. Two comfortable sessions (2/10 or less) suggest stepping
-              up; a spike suggests easing off. You always decide.
-            </p>
-          </div>
-          <p className={styles.disclaimer}>{PAIN_DISCLAIMER}</p>
-          <button type="button" className={ui.primary} disabled={saving} onClick={create}>
-            {saving ? 'Creating…' : 'Start rehab track'}
-          </button>
-        </div>
-      )}
+          </select>
+        </label>
+        <p className={styles.hint}>
+          You’ll add the steps next. It starts as a warm-up in every workout; change that on the track.
+        </p>
+        <button
+          type="button"
+          className={ui.primary}
+          disabled={!title.trim() || saving}
+          onClick={async () => {
+            setSaving(true)
+            try {
+              const id = await api.createRehabTrack({
+                profile_id: data.profile.id,
+                title: title.trim(),
+                body_area: area,
+                steps: [blankStep()] as unknown as Json[],
+                integration: 'warmup',
+                started_on: localDate(),
+              })
+              onDone(id)
+            } catch {
+              setSaving(false)
+              alert('Couldn’t create it — try again.')
+            }
+          }}
+        >
+          {saving ? 'Creating…' : 'Create and add steps'}
+        </button>
+      </div>
     </div>
   )
 }
@@ -383,36 +298,39 @@ function TrackDetail({ data, track, onBack }: { data: AppData; track: RehabTrack
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
-          <button
-            type="button"
-            className={ui.primary}
-            style={{ width: '100%', marginTop: 8 }}
-            disabled={log.isPending}
-            onClick={() =>
-              log.mutate(
-                [
+          <div style={{ marginTop: 8 }}>
+            <RehabActions
+              disabled={log.isPending || update.isPending}
+              canUp={track.current_step < track.steps.length - 1}
+              canDown={track.current_step > 0}
+              onAction={(action) =>
+                log.mutate(
+                  [
+                    {
+                      id: crypto.randomUUID(),
+                      profile_id: data.profile.id,
+                      track_id: track.id,
+                      step_index: track.current_step,
+                      logged_on: today,
+                      completed: action !== 'down',
+                      pain,
+                      note:
+                        [action === 'down' ? 'Flare-up' : null, note.trim() || null].filter(Boolean).join(' — ') ||
+                        null,
+                    },
+                  ],
                   {
-                    id: crypto.randomUUID(),
-                    profile_id: data.profile.id,
-                    track_id: track.id,
-                    step_index: track.current_step,
-                    logged_on: today,
-                    completed: true,
-                    pain,
-                    note: note.trim() || null,
+                    onSuccess: () => {
+                      setPain(null)
+                      setNote('')
+                      if (action !== 'stay') setStep(track.current_step + (action === 'up' ? 1 : -1))
+                    },
                   },
-                ],
-                {
-                  onSuccess: () => {
-                    setPain(null)
-                    setNote('')
-                  },
-                },
-              )
-            }
-          >
-            Done — log it
-          </button>
+                )
+              }
+            />
+            {step?.regress && <p className={styles.hint}>Flare-up plan: {step.regress}</p>}
+          </div>
         </div>
       </Section>
 
@@ -438,7 +356,7 @@ function TrackDetail({ data, track, onBack }: { data: AppData; track: RehabTrack
           <select
             className={ui.select}
             value={track.integration}
-            onChange={(e) => update.mutate([track.id, { integration: e.target.value }])}
+            onChange={(e) => update.mutate([track.id, { integration: e.target.value as Integration }])}
           >
             {INTEGRATIONS.map((i) => (
               <option key={i.id} value={i.id}>
@@ -447,6 +365,30 @@ function TrackDetail({ data, track, onBack }: { data: AppData; track: RehabTrack
             ))}
           </select>
         </label>
+        {track.integration !== 'daily' && (
+          <div className={ui.label}>
+            Which workouts? (none = every workout)
+            {data.routines.map((r) => (
+              <label key={r.id} className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={track.routine_ids.includes(r.id)}
+                  onChange={(e) =>
+                    update.mutate([
+                      track.id,
+                      {
+                        routine_ids: e.target.checked
+                          ? [...track.routine_ids, r.id]
+                          : track.routine_ids.filter((x) => x !== r.id),
+                      },
+                    ])
+                  }
+                />
+                {r.name}
+              </label>
+            ))}
+          </div>
+        )}
         <button
           type="button"
           className={ui.danger}

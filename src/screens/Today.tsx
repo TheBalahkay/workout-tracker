@@ -5,9 +5,13 @@ import { formatNumber } from '../domain/format'
 import { nextRoutineId } from '../domain/rotation'
 import { computeStreak } from '../domain/streak'
 import { api, useApi } from '../data/mutations'
-import { painNotes } from '../domain/pain'
+import { painNotes, type PainNote } from '../domain/pain'
+import type { MuscleId } from '../domain/muscles'
+import { AREA_FOR_MUSCLE, BODY_AREAS, REHAB_TEMPLATES } from '../domain/rehab'
+import { RecoveryPathPicker } from './more/Rehab'
 import type { RehabTrack } from '../data/appData'
 import { PainPicker } from '../ui/PainPicker'
+import { RehabActions } from '../ui/RehabActions'
 import { startDraft } from '../workout/draft'
 import styles from './Today.module.css'
 
@@ -77,9 +81,7 @@ export function Today({ profileId, name, data, index, pendingSync }: Props) {
       )}
 
       {notes.map((n) => (
-        <p key={n.key} className={styles.painNote}>
-          <strong>{n.title}:</strong> {n.message}
-        </p>
+        <PainNoteCard key={n.key} note={n} data={data} index={index} />
       ))}
 
       {dailyRehab.map((t) => (
@@ -125,6 +127,7 @@ export function Today({ profileId, name, data, index, pendingSync }: Props) {
 
 function DailyRehab({ data, track, today }: { data: AppData; track: RehabTrack; today: string }) {
   const log = useApi(api.logRehab)
+  const update = useApi(api.updateRehabTrack)
   const [pain, setPain] = useState<number | null>(null)
   const step = track.steps[track.current_step]
   const done = data.rehabLogs.some((l) => l.track_id === track.id && l.logged_on === today)
@@ -140,28 +143,81 @@ function DailyRehab({ data, track, today }: { data: AppData; track: RehabTrack; 
       ) : (
         <>
           <PainPicker value={pain} onChange={setPain} />
-          <button
-            type="button"
-            className={styles.rehabButton}
-            disabled={log.isPending}
-            onClick={() =>
-              log.mutate([
+          <RehabActions
+            disabled={log.isPending || update.isPending}
+            canUp={track.current_step < track.steps.length - 1}
+            canDown={track.current_step > 0}
+            onAction={(action) =>
+              log.mutate(
+                [
+                  {
+                    id: crypto.randomUUID(),
+                    profile_id: data.profile.id,
+                    track_id: track.id,
+                    step_index: track.current_step,
+                    logged_on: today,
+                    completed: action !== 'down',
+                    pain,
+                    note: action === 'down' ? 'Flare-up' : null,
+                  },
+                ],
                 {
-                  id: crypto.randomUUID(),
-                  profile_id: data.profile.id,
-                  track_id: track.id,
-                  step_index: track.current_step,
-                  logged_on: today,
-                  completed: true,
-                  pain,
+                  onSuccess: () => {
+                    if (action !== 'stay')
+                      update.mutate([track.id, { current_step: track.current_step + (action === 'up' ? 1 : -1) }])
+                  },
                 },
-              ])
+              )
             }
-          >
-            Done
-          </button>
+          />
         </>
       )}
     </section>
+  )
+}
+
+const DISMISS_KEY = 'iron.dismissedPathSuggestions.v1'
+
+function PainNoteCard({ note, data, index }: { note: PainNote; data: AppData; index: AppIndex }) {
+  const [dismissed, setDismissed] = useState<string[]>(() => JSON.parse(localStorage.getItem(DISMISS_KEY) ?? '[]'))
+  const [open, setOpen] = useState(false)
+  const muscle =
+    note.muscle ??
+    (note.exerciseId !== undefined
+      ? (Object.entries(index.weightsFor(note.exerciseId)).sort((a, b) => b[1] - a[1])[0]?.[0] as MuscleId | undefined)
+      : undefined)
+  const area = muscle ? AREA_FOR_MUSCLE[muscle] : undefined
+  const hasPath = area && REHAB_TEMPLATES.some((t) => t.bodyArea === area)
+  const alreadyActive = data.rehabTracks.some((t) => t.body_area === area)
+  const showSuggestion = hasPath && !alreadyActive && !dismissed.includes(note.key)
+  const areaName = BODY_AREAS.find((a) => a.id === area)?.label.toLowerCase()
+
+  return (
+    <div className={styles.painNote}>
+      <p>
+        <strong>{note.title}:</strong> {note.message}
+      </p>
+      {showSuggestion && !open && (
+        <div className={styles.suggestRow}>
+          <button type="button" className={styles.suggestButton} onClick={() => setOpen(true)}>
+            Try a {areaName} recovery path
+          </button>
+          <button
+            type="button"
+            className={styles.dismiss}
+            onClick={() => {
+              const next = [...dismissed, note.key]
+              localStorage.setItem(DISMISS_KEY, JSON.stringify(next))
+              setDismissed(next)
+            }}
+          >
+            Not now
+          </button>
+        </div>
+      )}
+      {showSuggestion && open && area && (
+        <RecoveryPathPicker data={data} only={area} onStarted={() => setOpen(false)} />
+      )}
+    </div>
   )
 }

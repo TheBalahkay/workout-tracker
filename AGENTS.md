@@ -120,9 +120,10 @@ Build order — cheapest wins first:
 3. 5-tier rank colors (Beginner #94A3B8, Novice #10B981, Intermediate #3B82F6, Advanced #A855F7,
    Elite #F59E0B — PR markers must move off gold) + front/back SVG body heatmap
    (rank mode / weekly MVD mode, tap a muscle for details).
-4. Rehab + pain: placeholder built-in ladders (Lower Back, Knee) written in our own words from
-   general principles — never copy or attribute creator programs — plus custom ladders; refined
-   together with the owner later. Pain is OBSERVATIONAL, never diagnostic: optional 0–10 pain
+4. Rehab + pain: built-in ladders in `src/domain/rehab.ts`. Owner-requested "inspired by" presets
+   (Knees Over Toes Guy, Low Back Ability, a linked shoulder video) paraphrase FREE public content
+   in our own words, link the source, say "not affiliated", never use paid program names, and stay
+   `reviewed: false` until the owner checks them against the videos. Plus generic and custom ladders. Pain is OBSERVATIONAL, never diagnostic: optional 0–10 pain
    rating per logged exercise; surface patterns ("pain logged the last 2 times on X / on exercises
    hitting muscle Y — consider form changes, a lighter rehab block, or swapping the exercise").
    Always show a not-medical-advice note.

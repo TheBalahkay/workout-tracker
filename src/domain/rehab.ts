@@ -1,6 +1,7 @@
-// Rehab & mobility ladders. Built-in templates are PLACEHOLDERS written from general, widely used
-// principles (isometrics before full range, full range before load, slow progression gated by
-// comfort). They are not anyone's program and not medical advice; refine them with a professional.
+// Rehab & mobility ladders, written in our own words. "Inspired by" presets paraphrase free public
+// content from the linked creators, credit and link them, and are not affiliated or endorsed. The
+// generic ladders are built from widely used principles (isometrics before full range, full range
+// before load, slow progression gated by comfort). None of this is medical advice.
 
 export interface RehabStep {
   name: string
@@ -15,6 +16,12 @@ export interface RehabTemplate {
   title: string
   bodyArea: BodyArea
   summary: string
+  equipment: string[]
+  /** Where the idea comes from; shown with a "not affiliated" note. */
+  source?: { label: string; url: string }
+  /** False until the owner has checked the steps against the source. */
+  reviewed: boolean
+  defaultIntegration: 'warmup' | 'finisher' | 'daily'
   steps: RehabStep[]
 }
 
@@ -30,10 +37,128 @@ export type BodyArea = (typeof BODY_AREAS)[number]['id']
 
 export const REHAB_TEMPLATES: RehabTemplate[] = [
   {
+    key: 'knee-kot-v1',
+    title: 'Knee resilience path',
+    bodyArea: 'knees',
+    summary: 'Backward walking and shin/calf prep, then step-ups, then deep split squats — no weights needed to start.',
+    equipment: ['Bodyweight', 'Low step', 'Wall'],
+    source: { label: 'Inspired by The Knees Over Toes Guy', url: 'https://www.youtube.com/@TheKneesovertoesguy' },
+    reviewed: false,
+    defaultIntegration: 'warmup',
+    steps: [
+      {
+        name: 'Backward walking',
+        prescription: '5–10 min of continuous backward walking (treadmill, track, or light sled)',
+        advance: '10 easy minutes with no knee discomfort',
+        regress: 'Shorter steps, slower pace, fewer minutes',
+      },
+      {
+        name: 'Tibialis raises + calf raises',
+        prescription: '1–2 × 25 tibialis raises against a wall (pause at the top) + 1–2 × 25 calf raises',
+        advance: '25 strict reps of each without cramping',
+        regress: 'Feet closer to the wall; fewer reps',
+      },
+      {
+        name: 'Step-ups with knee travelling forward',
+        prescription: '2–3 × 15–20 per leg off a low step, slow lowering',
+        advance: '20 comfortable reps per leg off a 4–6 in step',
+        regress: 'Do it on flat ground, tapping the heel down',
+      },
+      {
+        name: 'Assisted deep split squat (front foot raised)',
+        prescription: '3 × 5–8 per leg, front foot on a step, hands on a support, as deep as comfortable',
+        advance: 'Full depth (hamstring to calf) on all sets, comfortably',
+        regress: 'Raise the front foot higher and use the support more',
+      },
+      {
+        name: 'Flat-ground deep split squat + couch stretch',
+        prescription: '3 × 5–8 per leg on flat ground + 60 s couch stretch per side',
+        advance: 'Smooth unassisted reps — ready to add light dumbbells',
+        regress: 'Go back to the raised front foot',
+      },
+    ],
+  },
+  {
+    key: 'low-back-lba-v1',
+    title: 'Low back extension ladder',
+    bodyArea: 'lower_back',
+    summary: 'Build tolerance on a 45° back extension: holds first, then one leg, then full range, then load.',
+    equipment: ['45° back extension bench', 'Light plate'],
+    source: { label: 'Inspired by Low Back Ability', url: 'https://www.youtube.com/@lowbackability' },
+    reviewed: false,
+    defaultIntegration: 'warmup',
+    steps: [
+      {
+        name: 'Two-leg hold',
+        prescription: 'Hold a straight line on a 45° bench, building to 2:00 total (chunks are fine)',
+        advance: 'One continuous 2:00 hold, comfortable',
+        regress: 'Support yourself with your hands, or shorter holds (45–60 s)',
+      },
+      {
+        name: 'Single-leg hold',
+        prescription: 'Hold on one leg, building to 1:00 per side',
+        advance: '1:00 per side without the hips shifting',
+        regress: 'Back to two-leg holds',
+      },
+      {
+        name: 'Two-leg full-range reps',
+        prescription: 'Slow, segmented rounding down and back up — build to 30 reps',
+        advance: '30 controlled reps through full range',
+        regress: 'Top-half reps only, or back to holds',
+      },
+      {
+        name: 'Single-leg full-range reps',
+        prescription: 'Controlled reps on one leg — build to 20 per side',
+        advance: '20 clean reps per side',
+        regress: 'Back to two-leg reps',
+      },
+      {
+        name: 'Loaded back extensions',
+        prescription: '3 × 10–15 holding a light plate or dumbbell',
+        advance: 'Add 5 lbs once 15 reps feel smooth',
+        regress: 'Drop the weight, bodyweight reps',
+      },
+    ],
+  },
+  {
+    key: 'shoulder-reverse-v1',
+    title: 'Shoulder reverse-out',
+    bodyArea: 'shoulders',
+    summary: 'Light band work, then slow-lowering dumbbell rows, external rotations and Y-raises, then load.',
+    equipment: ['Light band', 'Light dumbbells', 'Incline bench'],
+    source: { label: 'From a shoulder video you shared', url: 'https://www.youtube.com/shorts/s57DUHHfWGs' },
+    reviewed: false,
+    defaultIntegration: 'warmup',
+    steps: [
+      {
+        name: 'Band pull-aparts + external rotation',
+        prescription: '2–3 × 10–12 with a light band, squeeze the shoulder blades and control the return',
+        advance: 'No pinching anywhere in the range',
+        regress: 'Lighter band, or 10 s holds instead of reps',
+      },
+      {
+        name: 'Slow-lowering trio (light dumbbells)',
+        prescription:
+          'Up to 3 × 8 of each with a 4 s lowering: chest-supported row squeeze, side-lying external rotation, incline Y-raise',
+        advance: '3 × 8 of each at a strict 4 s tempo, no compensation',
+        regress: 'Lighter weight, or bodyweight prone Y-raises',
+      },
+      {
+        name: 'Trio with progressive load',
+        prescription: 'Same trio and tempo; add a little weight over time (aim for about +25% from where you started)',
+        advance: 'Hold the tempo at the heavier weight',
+        regress: 'Drop the weight ~20% and ease off heavy overhead pressing for a bit',
+      },
+    ],
+  },
+  {
     key: 'lower-back-v1',
-    title: 'Lower back resilience',
+    title: 'Lower back basics (no bench)',
     bodyArea: 'lower_back',
     summary: 'Build tolerance with holds, then range of motion, then load, then rotation control.',
+    equipment: ['Floor or bench', 'Band'],
+    reviewed: true,
+    defaultIntegration: 'warmup',
     steps: [
       {
         name: 'Back extension hold',
@@ -63,9 +188,12 @@ export const REHAB_TEMPLATES: RehabTemplate[] = [
   },
   {
     key: 'knee-v1',
-    title: 'Knee & tendon resilience',
+    title: 'Knee basics',
     bodyArea: 'knees',
     summary: 'Warm the area with low-impact work, then build knee range under control, then add load.',
+    equipment: ['Bodyweight', 'Support', 'Light dumbbells'],
+    reviewed: true,
+    defaultIntegration: 'warmup',
     steps: [
       {
         name: 'Calf & tibialis raises',
@@ -133,4 +261,21 @@ export function rehabSuggestion(logs: RehabLogLite[], currentStep: number, stepC
     }
   }
   return null
+}
+
+/** Which body area a muscle's pain most likely points to, for suggesting a recovery path. */
+export const AREA_FOR_MUSCLE: Partial<Record<string, BodyArea>> = {
+  quads: 'knees',
+  tibialis: 'knees',
+  calves: 'knees',
+  adductors: 'hips',
+  hip_flexors: 'hips',
+  glutes: 'lower_back',
+  hamstrings: 'lower_back',
+  lower_back: 'lower_back',
+  front_delts: 'shoulders',
+  side_delts: 'shoulders',
+  rear_delts: 'shoulders',
+  chest: 'shoulders',
+  traps: 'shoulders',
 }

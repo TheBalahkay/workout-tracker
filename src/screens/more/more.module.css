@@ -445,3 +445,19 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+.preset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.presetSummary {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.sourceLink {
+  color: var(--accent);
+  font-weight: 600;
+}

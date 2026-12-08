@@ -48,16 +48,8 @@
   font-weight: 600;
 }
 
-.check {
-  min-height: 44px;
-  border: 1px solid #3b82f6;
-  border-radius: 10px;
-  background: none;
+.status {
   color: #60a5fa;
+  font-size: 14px;
   font-weight: 700;
-}
-
-.done .check {
-  background: #3b82f6;
-  color: #0f0f13;
 }
