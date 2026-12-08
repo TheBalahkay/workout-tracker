@@ -1,6 +1,10 @@
 .dialog {
+  /* The global reset zeroes margins; dialogs need auto margins to center. */
+  margin: auto;
   width: min(92vw, 420px);
-  max-height: 80dvh;
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 48px);
+  display: flex;
+  flex-direction: column;
   padding: 20px;
   border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
   border-radius: 20px;
@@ -39,7 +43,8 @@
 }
 
 .body {
-  max-height: 50dvh;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 
