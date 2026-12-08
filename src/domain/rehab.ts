@@ -48,9 +48,9 @@ export const REHAB_TEMPLATES: RehabTemplate[] = [
     steps: [
       {
         name: 'Backward walking',
-        prescription: '5–10 min of continuous backward walking (treadmill, track, or light sled)',
-        advance: '10 easy minutes with no knee discomfort',
-        regress: 'Shorter steps, slower pace, fewer minutes',
+        prescription: 'Up to 400 yards of backward walking (about 5–10 min), up to 3× a week; 200 yards if pulling a sled',
+        advance: '400 easy yards with no knee discomfort',
+        regress: 'Shorter steps, slower pace, fewer yards',
       },
       {
         name: 'Tibialis raises + calf raises',
@@ -92,7 +92,7 @@ export const REHAB_TEMPLATES: RehabTemplate[] = [
         name: 'Two-leg hold',
         prescription: 'Hold a straight line on a 45° bench, building to 2:00 total (chunks are fine)',
         advance: 'One continuous 2:00 hold, comfortable',
-        regress: 'Support yourself with your hands, or shorter holds (45–60 s)',
+        regress: 'Start smaller: 3 × 10–15 s holds with 60 s rest, adding ~5 s when your back feels fine the next morning',
       },
       {
         name: 'Single-leg hold',

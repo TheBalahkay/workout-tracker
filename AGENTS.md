@@ -64,6 +64,11 @@ on this network). The repo is already linked to the project.
   commit its output). Victor's 9 legacy runs (Conditioning tab) were imported as `Run` cardio via a
 one-off generated `archive/victor_runs.sql` (deterministic UUIDs, idempotent).
 
+## Research
+
+Web research runs through the `web-research` skill (`~/.config/devin/skills/web-research/`), which
+drives a cmux browser pane. Notes from past research are kept in `archive/research-*.md` (local only).
+
 ## Code layout
 
 - `src/domain/` — pure TypeScript domain logic (progression, e1RM, PRs, streaks, standards), each with
