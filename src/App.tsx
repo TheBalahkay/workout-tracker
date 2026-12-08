@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { SignIn } from './auth/SignIn'
 import { useAuth, type Profile } from './auth/useAuth'
@@ -10,6 +10,9 @@ import { Today } from './screens/Today'
 import { SupportLink } from './ui/SupportLink'
 import { unseenReleases } from './content/changelog'
 import { WhatsNew } from './ui/WhatsNew'
+import { ErrorBoundary } from './ui/ErrorBoundary'
+import { UpdatePrompt } from './ui/UpdatePrompt'
+import { lazyWithReload } from './lazyWithReload'
 import { editSessionDraft, useDraft } from './workout/draft'
 import { flushOutbox, pendingCount } from './workout/save'
 import { Summary } from './workout/Summary'
@@ -17,8 +20,8 @@ import { WorkoutScreen, type WorkoutResult } from './workout/WorkoutScreen'
 import styles from './App.module.css'
 
 // Chart-heavy tabs load on demand so the logging flow stays small and fast.
-const Progress = lazy(() => import('./screens/progress/Progress'))
-const Group = lazy(() => import('./screens/group/Group'))
+const Progress = lazyWithReload(() => import('./screens/progress/Progress'))
+const Group = lazyWithReload(() => import('./screens/group/Group'))
 
 const TABS = [
   { id: 'today', label: 'Today', icon: '●' },
@@ -130,10 +133,13 @@ function Shell({ profile, email }: { profile: Profile; email: string }) {
       </header>
 
       <main className={styles.main}>
-        <Suspense fallback={<p className={styles.placeholder}>Loading…</p>}>{renderTab()}</Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<p className={styles.placeholder}>Loading…</p>}>{renderTab()}</Suspense>
+        </ErrorBoundary>
         {!(tab === 'today' && draft && !result) && <SupportLink />}
       </main>
 
+      <UpdatePrompt />
       {releases.length > 0 && !inWorkout && <WhatsNew releases={releases} onClose={() => setReleases([])} />}
 
       <nav className={styles.tabbar} aria-label="Main">

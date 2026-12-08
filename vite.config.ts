@@ -11,8 +11,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      // 'prompt': a new build waits for the user to tap Reload (src/ui/UpdatePrompt.tsx), so open
+      // pages never lose their lazy-loaded chunks mid-session.
+      registerType: 'prompt',
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], cleanupOutdatedCaches: true },
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Iron — Workout Tracker',
