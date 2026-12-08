@@ -26,7 +26,7 @@ async function fetchAppData(profileId: string) {
         .select(
           'id, routine_id, performed_on, started_at, finished_at, notes, routine:routines(name), ' +
             'session_exercises(id, position, exercise_id, superset_group, notes, pr_excluded_reason, ' +
-            'sets(id, set_number, reps, weight, rir, duration_sec))',
+            'sets(id, set_number, reps, weight, rir, duration_sec, distance_m, steps, floors, calories, avg_hr))',
         )
         .eq('profile_id', profileId)
         .order('performed_on', { ascending: false }),
@@ -87,6 +87,11 @@ export interface Session {
       weight: number | null
       rir: number | null
       duration_sec: number | null
+      distance_m?: number | null
+      steps?: number | null
+      floors?: number | null
+      calories?: number | null
+      avg_hr?: number | null
     }[]
   }[]
 }
@@ -105,7 +110,7 @@ export function volumeSettings(data: AppData): VolumeSettings {
   return { ...DEFAULT_VOLUME_SETTINGS, ...prefs.volume }
 }
 
-const cacheKey = (profileId: string) => `iron.appData.v4.${profileId}`
+const cacheKey = (profileId: string) => `iron.appData.v5.${profileId}`
 
 function readCache(profileId: string): AppData | undefined {
   try {
@@ -146,7 +151,14 @@ export function buildIndex(data: AppData) {
       logs.push({
         exerciseId: se.exercise_id,
         performedOn: s.performed_on,
-        sets: se.sets.map((x) => ({ reps: x.reps, weight: x.weight, durationSec: x.duration_sec })),
+        sets: se.sets.map((x) => ({
+          reps: x.reps,
+          weight: x.weight,
+          durationSec: x.duration_sec,
+          distanceM: x.distance_m,
+          steps: x.steps,
+          floors: x.floors,
+        })),
         excludedReason: se.pr_excluded_reason,
         sessionExerciseId: se.id,
       })

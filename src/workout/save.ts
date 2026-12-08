@@ -31,6 +31,11 @@ export function toPayload(draft: WorkoutDraft, finishedAt: string) {
             weight: s.weight,
             rir: s.rir,
             duration_sec: s.durationSec,
+            distance_m: s.distanceM ?? null,
+            steps: s.steps ?? null,
+            floors: s.floors ?? null,
+            calories: s.calories ?? null,
+            avg_hr: s.avgHr ?? null,
             completed_at: finished,
           })),
       }))

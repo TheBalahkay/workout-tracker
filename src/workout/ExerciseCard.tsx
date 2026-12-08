@@ -5,6 +5,7 @@ import { estimateOneRepMax } from '../domain/strength'
 import type { ExerciseConfig, ExerciseLog } from '../domain/types'
 import { PainPicker } from '../ui/PainPicker'
 import { Stepper } from '../ui/Stepper'
+import { CardioSet, type CardioMetric } from './CardioSet'
 import { newSetLike, type DraftExercise, type DraftSet } from './draft'
 import styles from './ExerciseCard.module.css'
 
@@ -20,6 +21,8 @@ interface Props {
   painWarning?: string
   /** Your rival's best e1RM on this lift. */
   ghost?: { name: string; e1rm: number }
+  /** Default measurement for cardio ('min') exercises. */
+  cardioMetric?: CardioMetric | null
 }
 
 const parseDuration = (text: string) => {
@@ -39,6 +42,7 @@ export function ExerciseCard({
   onRemove,
   painWarning,
   ghost,
+  cardioMetric,
 }: Props) {
   const [showNotes, setShowNotes] = useState(exercise.notes !== '')
   const [showPain, setShowPain] = useState(false)
@@ -110,59 +114,78 @@ export function ExerciseCard({
 
       {open && (
         <>
-          <div className={`${styles.columns} ${timed ? styles.timed : ''}`} aria-hidden="true">
-            <span />
-            <span>{timed ? 'Time' : config.unit === 'bw' ? '+ lbs' : config.unit}</span>
-            {!timed && <span>{config.unit === 'laps' ? 'Laps' : 'Reps'}</span>}
-            <span />
-          </div>
+          {config.unit === 'min' ? (
+            <div className={styles.sets}>
+              {exercise.sets.map((set) => (
+                <CardioSet
+                  key={set.id}
+                  set={set}
+                  defaultMetric={cardioMetric ?? 'mi'}
+                  onChange={(patch) => setSet(set.id, patch)}
+                  onToggleDone={() => toggleDone(set)}
+                />
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className={`${styles.columns} ${timed ? styles.timed : ''}`} aria-hidden="true">
+                <span />
+                <span>{timed ? 'Time' : config.unit === 'bw' ? '+ lbs' : config.unit}</span>
+                {!timed && <span>{config.unit === 'laps' ? 'Laps' : 'Reps'}</span>}
+                <span />
+              </div>
 
-          <ol className={styles.sets}>
-            {exercise.sets.map((set, i) => (
-              <li key={set.id} className={`${styles.set} ${timed ? styles.timed : ''} ${set.done ? styles.done : ''}`}>
-                <span className={styles.setNo}>{i + 1}</span>
-                {timed ? (
-                  <Stepper
-                    label={`Set ${i + 1} time`}
-                    value={set.durationSec}
-                    step={5}
-                    muted={!set.done}
-                    placeholder="m:ss"
-                    format={formatTime}
-                    parse={parseDuration}
-                    onChange={(durationSec) => setSet(set.id, { durationSec })}
-                  />
-                ) : (
-                  <>
-                    <Stepper
-                      label={`Set ${i + 1} weight`}
-                      value={set.weight}
-                      step={weightStep}
-                      muted={!set.done}
-                      placeholder={config.unit === 'bw' ? 'BW' : '—'}
-                      onChange={(weight) => setSet(set.id, { weight })}
-                    />
-                    <Stepper
-                      label={`Set ${i + 1} reps`}
-                      value={set.reps}
-                      step={1}
-                      muted={!set.done}
-                      onChange={(reps) => setSet(set.id, { reps })}
-                    />
-                  </>
-                )}
-                <button
-                  type="button"
-                  className={styles.check}
-                  aria-pressed={set.done}
-                  aria-label={set.done ? `Undo set ${i + 1}` : `Complete set ${i + 1}`}
-                  onClick={() => toggleDone(set)}
-                >
-                  ✓
-                </button>
-              </li>
-            ))}
-          </ol>
+              <ol className={styles.sets}>
+                {exercise.sets.map((set, i) => (
+                  <li
+                    key={set.id}
+                    className={`${styles.set} ${timed ? styles.timed : ''} ${set.done ? styles.done : ''}`}
+                  >
+                    <span className={styles.setNo}>{i + 1}</span>
+                    {timed ? (
+                      <Stepper
+                        label={`Set ${i + 1} time`}
+                        value={set.durationSec}
+                        step={5}
+                        muted={!set.done}
+                        placeholder="m:ss"
+                        format={formatTime}
+                        parse={parseDuration}
+                        onChange={(durationSec) => setSet(set.id, { durationSec })}
+                      />
+                    ) : (
+                      <>
+                        <Stepper
+                          label={`Set ${i + 1} weight`}
+                          value={set.weight}
+                          step={weightStep}
+                          muted={!set.done}
+                          placeholder={config.unit === 'bw' ? 'BW' : '—'}
+                          onChange={(weight) => setSet(set.id, { weight })}
+                        />
+                        <Stepper
+                          label={`Set ${i + 1} reps`}
+                          value={set.reps}
+                          step={1}
+                          muted={!set.done}
+                          onChange={(reps) => setSet(set.id, { reps })}
+                        />
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.check}
+                      aria-pressed={set.done}
+                      aria-label={set.done ? `Undo set ${i + 1}` : `Complete set ${i + 1}`}
+                      onClick={() => toggleDone(set)}
+                    >
+                      ✓
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
 
           {showNotes && (
             <textarea

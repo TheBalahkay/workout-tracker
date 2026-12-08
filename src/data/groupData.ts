@@ -14,7 +14,7 @@ async function fetchGroupData() {
       .select(
         'id, profile_id, routine_id, performed_on, started_at, finished_at, notes, routine:routines(name), ' +
           'session_exercises(id, position, exercise_id, superset_group, notes, pr_excluded_reason, ' +
-          'sets(id, set_number, reps, weight, rir, duration_sec))',
+          'sets(id, set_number, reps, weight, rir, duration_sec, distance_m, steps, floors, calories, avg_hr))',
       )
       .order('performed_on', { ascending: false }),
     supabase

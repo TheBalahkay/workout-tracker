@@ -10,6 +10,12 @@ export interface DraftSet {
   durationSec: number | null
   rir: number | null
   done: boolean
+  /** Cardio extras. */
+  distanceM?: number | null
+  steps?: number | null
+  floors?: number | null
+  calories?: number | null
+  avgHr?: number | null
 }
 
 export interface DraftExercise {
@@ -222,6 +228,11 @@ export function editSessionDraft(
         durationSec: x.duration_sec,
         rir: x.rir,
         done: true,
+        distanceM: x.distance_m ?? null,
+        steps: x.steps ?? null,
+        floors: x.floors ?? null,
+        calories: x.calories ?? null,
+        avgHr: x.avg_hr ?? null,
       })),
     })),
     rehab: data.rehabLogs

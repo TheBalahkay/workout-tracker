@@ -133,6 +133,7 @@ export type Database = {
       exercises: {
         Row: {
           archived_at: string | null
+          cardio_metric: string | null
           category: string
           created_at: string
           created_by: string | null
@@ -148,6 +149,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          cardio_metric?: string | null
           category?: string
           created_at?: string
           created_by?: string | null
@@ -162,6 +164,7 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          cardio_metric?: string | null
           category?: string
           created_at?: string
           created_by?: string | null

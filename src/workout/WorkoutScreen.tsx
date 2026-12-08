@@ -12,6 +12,7 @@ import { QuickExercise } from '../ui/QuickExercise'
 import { Stepper } from '../ui/Stepper'
 import { ExerciseCard } from './ExerciseCard'
 import { RehabBlock } from './RehabBlock'
+import type { CardioMetric } from './CardioSet'
 import {
   discardDraft,
   draftExercise,
@@ -214,6 +215,7 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
                 last={index.lastLog(ex.exerciseId, draft.performedOn)}
                 painWarning={painWarnings.get(ex.exerciseId)}
                 ghost={ghosts.get(ex.exerciseId)}
+                cardioMetric={index.exercisesById.get(ex.exerciseId)?.cardio_metric as CardioMetric | null}
                 open={openIds.has(ex.id)}
                 onToggle={() => toggle(ex.id)}
                 onChange={(next) => setExercise(ex.id, next)}

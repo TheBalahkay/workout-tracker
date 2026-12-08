@@ -20,6 +20,16 @@ export function formatDuration(totalSec: number | null | undefined): string {
 /** "165 × 8" · "BW × 12" · "+25 × 5" (added weight on bodyweight moves) · "2:52". */
 export function formatSet(config: Pick<ExerciseConfig, 'unit'>, set: LoggedSet): string {
   if (config.unit === 'sec') return formatDuration(set.durationSec)
+  if (config.unit === 'min') {
+    const extra = set.distanceM
+      ? `${formatNumber(Math.round(set.distanceM / 16.09344) / 100)} mi`
+      : set.steps
+        ? `${set.steps.toLocaleString('en-US')} steps`
+        : set.floors
+          ? `${set.floors} floors`
+          : ''
+    return [set.durationSec ? `${Math.round(set.durationSec / 60)} min` : '—', extra].filter(Boolean).join(' · ')
+  }
   const reps = formatNumber(set.reps)
   if (!set.weight) return config.unit === 'bw' ? `BW × ${reps}` : `${reps} reps`
   const weight = config.unit === 'bw' ? `+${formatNumber(set.weight)}` : formatNumber(set.weight)
@@ -29,6 +39,7 @@ export function formatSet(config: Pick<ExerciseConfig, 'unit'>, set: LoggedSet):
 /** Same weight on every set collapses to "165 × 8, 7"; otherwise each set is listed. */
 export function formatSets(config: Pick<ExerciseConfig, 'unit'>, sets: LoggedSet[]): string {
   if (sets.length === 0) return '—'
+  if (config.unit === 'min') return sets.map((s) => formatSet(config, s)).join(', ')
   const sameWeight = config.unit !== 'sec' && sets.every((s) => (s.weight ?? 0) === (sets[0].weight ?? 0))
   if (!sameWeight) return sets.map((s) => formatSet(config, s)).join(', ')
   const head = formatSet(config, sets[0])
