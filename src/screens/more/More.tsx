@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase'
 import { BackHeader, Section, WipBadge } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import type { Insights } from '../../data/insights'
+import { CHANGELOG } from '../../content/changelog'
+import { WhatsNew } from '../../ui/WhatsNew'
 import { Coach } from './Coach'
 import { Customize } from './Customize'
 import { Exercises } from './Exercises'
@@ -27,6 +29,7 @@ interface Props {
 
 export function More({ data, index, insights, email }: Props) {
   const [page, setPage] = useState<Page>('menu')
+  const [showNews, setShowNews] = useState(false)
   const back = () => setPage('menu')
 
   if (page === 'coach') return <Coach data={data} index={index} insights={insights} onBack={back} />
@@ -70,6 +73,15 @@ export function More({ data, index, insights, email }: Props) {
           ))}
         </div>
       </Section>
+      <button
+        type="button"
+        className={ui.secondary}
+        style={{ width: '100%', marginBottom: 20 }}
+        onClick={() => setShowNews(true)}
+      >
+        What’s new in Iron
+      </button>
+      {showNews && <WhatsNew releases={CHANGELOG} onClose={() => setShowNews(false)} />}
       <Section title="Account">
         <div className={ui.card}>
           <p className={styles.menuTitle}>{data.profile.display_name}</p>

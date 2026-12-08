@@ -8,6 +8,8 @@ import { History } from './screens/History'
 import { More } from './screens/more/More'
 import { Today } from './screens/Today'
 import { SupportLink } from './ui/SupportLink'
+import { unseenReleases } from './content/changelog'
+import { WhatsNew } from './ui/WhatsNew'
 import { editSessionDraft, useDraft } from './workout/draft'
 import { flushOutbox, pendingCount } from './workout/save'
 import { Summary } from './workout/Summary'
@@ -69,6 +71,8 @@ function Shell({ profile, email }: { profile: Profile; email: string }) {
   const insights = useMemo(() => (data && index ? buildInsights(data, index) : null), [data, index])
   const draft = useDraft()
   const outbox = useOutboxSync()
+  const [releases, setReleases] = useState(unseenReleases)
+  const inWorkout = !!draft && !result
   const current = TABS.find((t) => t.id === tab)!
 
   const editSession = (session: Session) => {
@@ -129,6 +133,8 @@ function Shell({ profile, email }: { profile: Profile; email: string }) {
         <Suspense fallback={<p className={styles.placeholder}>Loading…</p>}>{renderTab()}</Suspense>
         {!(tab === 'today' && draft && !result) && <SupportLink />}
       </main>
+
+      {releases.length > 0 && !inWorkout && <WhatsNew releases={releases} onClose={() => setReleases([])} />}
 
       <nav className={styles.tabbar} aria-label="Main">
         {TABS.map((t) => (

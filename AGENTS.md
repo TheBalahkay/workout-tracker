@@ -95,6 +95,9 @@ on this network). The repo is already linked to the project.
 - Admins manage the invite list in-app (More → Invite friends); `members` has admin-only RLS.
 - Ko-fi `SupportLink` renders once in the app shell footer, hidden during an active workout.
 - Colors: rank tiers via `rankColor()` in `src/ui/constants.ts`; PRs use `--pr` (pink), not gold.
+- Release notes: every user-facing feature ships with an entry at the TOP of
+  `src/content/changelog.ts` (new, larger `id`; short lifter-friendly bullets). The "What's new"
+  modal shows unseen entries on launch (never during an active workout); More → What's new reopens it.
 - Formatting: Prettier (`npm run format`), no semicolons, single quotes, 120 columns.
 - After any schema change run `npm run db:types` to regenerate `src/lib/database.types.ts`.
 - Styling: global tokens in `src/index.css`, component styles in colocated `*.module.css`.
