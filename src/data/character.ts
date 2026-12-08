@@ -98,6 +98,15 @@ export function buildCharacter(input: Input): Character {
   const streak = computeStreak(dates, input.today, input.shieldWeeks)
   const eightWeeksAgo = addDays(thisWeek, -49)
   const weeksTrainedOf8 = new Set(dates.filter((d) => d >= eightWeeksAgo).map(weekStart)).size
+  const fourWeeksAgo = addDays(thisWeek, -21)
+  let cardioSec = 0
+  for (const s of input.sessions) {
+    if (s.performed_on < fourWeeksAgo) continue
+    for (const se of s.session_exercises) {
+      if (exercises.get(se.exercise_id)?.unit !== 'min') continue
+      cardioSec += se.sets.reduce((n, x) => n + (x.duration_sec ?? 0), 0)
+    }
+  }
 
   return {
     stats: computeStats({
@@ -105,6 +114,7 @@ export function buildCharacter(input: Input): Character {
       mvdHitRate: (m) => (hits.get(m) ?? 0) / 4,
       currentStreak: streak.current,
       weeksTrainedOf8,
+      cardioMinutesPerWeek: cardioSec / 60 / 4,
     }),
     titles: earnedTitles({
       workouts: input.sessions.length,

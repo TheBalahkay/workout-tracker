@@ -6,6 +6,7 @@ const AXES: { id: StatId; label: string }[] = [
   { id: 'pull', label: 'PULL' },
   { id: 'legs', label: 'LEGS' },
   { id: 'core', label: 'CORE' },
+  { id: 'engine', label: 'ENGINE' },
   { id: 'consistency', label: 'CONSIST.' },
 ]
 

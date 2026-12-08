@@ -9,6 +9,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 7,
+    date: '2026-12-08',
+    title: 'Steal a split',
+    items: [
+      'Copy a friend’s whole split from their profile in one tap — it becomes your rotation.',
+      'On any workout in Group: “Do this workout today” or “Copy as a routine”.',
+      'New Engine stat on your profile web, powered by your weekly cardio minutes.',
+      'Pick what a cardio exercise tracks (steps, floors, distance or calories) in the exercise library.',
+    ],
+  },
+  {
     id: 6,
     date: '2026-12-08',
     title: 'Cardio counts',

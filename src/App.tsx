@@ -117,7 +117,7 @@ function Shell({ profile, email }: { profile: Profile; email: string }) {
       case 'progress':
         return <Progress data={data} index={index} insights={insights} />
       case 'group':
-        return <Group data={data} />
+        return <Group data={data} index={index} onStartWorkout={() => setTab('today')} />
       case 'more':
         return <More data={data} index={index} insights={insights} email={email} />
     }

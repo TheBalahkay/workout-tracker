@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { AppData } from '../../data/appData'
+import type { AppData, AppIndex } from '../../data/appData'
 import { useGroupData } from '../../data/groupData'
 import { buildGroupInsights } from '../../data/groupInsights'
 import { formatDuration, formatNumber, plural } from '../../domain/format'
@@ -19,7 +19,15 @@ const MEMBER_COLORS = [COLORS.accent, COLORS.blue, '#f97316', '#e879f9', '#22d3e
 const fmtDay = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 
-export default function Group({ data }: { data: AppData }) {
+export default function Group({
+  data,
+  index,
+  onStartWorkout,
+}: {
+  data: AppData
+  index: AppIndex
+  onStartWorkout: () => void
+}) {
   const group = useGroupData()
   const insights = useMemo(() => (group.data ? buildGroupInsights(group.data, data) : null), [group.data, data])
   const exerciseNames = useMemo(() => new Map(data.exercises.map((e) => [e.id, e.name])), [data.exercises])
@@ -45,6 +53,8 @@ export default function Group({ data }: { data: AppData }) {
         group={group.data}
         insights={insights}
         data={data}
+        index={index}
+        onStartWorkout={onStartWorkout}
         onBack={() => setView(null)}
         onOpenProfile={openProfile}
       />

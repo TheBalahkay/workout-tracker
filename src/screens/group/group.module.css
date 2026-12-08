@@ -356,3 +356,9 @@ button.feedItem {
   gap: 10px;
   font-size: 13px;
 }
+
+.workoutActions {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}

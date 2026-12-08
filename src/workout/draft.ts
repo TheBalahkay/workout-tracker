@@ -256,3 +256,5 @@ export function editSessionDraft(
   write(draft)
   return draft
 }
+
+export const draftExists = () => read() !== null

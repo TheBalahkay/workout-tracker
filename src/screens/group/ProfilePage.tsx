@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { buildCharacter } from '../../data/character'
 import { localDate } from '../../domain/dates'
 import { StatRadar, TitleChips } from '../../ui/StatRadar'
@@ -37,6 +38,9 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
     })
   }, [group, data, memberId, today])
   const copy = useApi(api.saveRoutine)
+  const queryClient = useQueryClient()
+  const [copyingSplit, setCopyingSplit] = useState(false)
+  const [splitCopied, setSplitCopied] = useState(false)
   const exerciseName = new Map(data.exercises.map((e) => [e.id, e.name]))
   const isMe = memberId === data.profile.id
 
@@ -82,6 +86,50 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
       {showSplit && (
         <Section title={isMe && !profile.show_split ? 'Current split (hidden from friends)' : 'Current split'}>
           {split.length === 0 && <Empty>No split set up yet.</Empty>}
+          {!isMe && split.length > 0 && (
+            <button
+              type="button"
+              className={ui.primary}
+              style={{ width: '100%', marginBottom: 10 }}
+              disabled={copyingSplit || splitCopied}
+              onClick={async () => {
+                if (
+                  !confirm(
+                    `Copy ${profile.display_name}’s ${split.length}-day split and make it your split? Your current routines are kept.`,
+                  )
+                )
+                  return
+                setCopyingSplit(true)
+                try {
+                  const ids: string[] = []
+                  for (const r of split) {
+                    ids.push(
+                      await api.saveRoutine({
+                        name: `${r.name} (from ${profile.display_name})`,
+                        notes: r.notes,
+                        tags: r.tags,
+                        forked_from: r.id,
+                        items: r.routine_items.map(({ exercise_id, set_count, target_reps, superset_group }) => ({
+                          exercise_id,
+                          set_count,
+                          target_reps,
+                          superset_group,
+                        })),
+                      }),
+                    )
+                  }
+                  await api.setRotation(ids)
+                  await queryClient.invalidateQueries({ queryKey: ['appData'] })
+                  setSplitCopied(true)
+                } catch {
+                  alert('Couldn’t copy the split — try again.')
+                }
+                setCopyingSplit(false)
+              }}
+            >
+              {splitCopied ? 'Split copied — it’s now yours ✓' : copyingSplit ? 'Copying…' : 'Copy whole split'}
+            </button>
+          )}
           <ol className={styles.splitList}>
             {split.map((r, i) => (
               <li key={r.id} className={styles.splitItem}>

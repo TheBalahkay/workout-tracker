@@ -61,7 +61,8 @@ on this network). The repo is already linked to the project.
   `profiles.auth_user_id` links on first Google sign-in by email via `private.handle_new_user()`.
   Sign-up is rejected unless the email is in `members`. RLS helpers live in the `private` schema.
 - Legacy import: `scripts/import_sheet.py` turns the Sheet `.xlsx` into SQL in `archive/` (never
-  commit its output). Legacy cardio (Conditioning tab) is not imported yet.
+  commit its output). Victor's 9 legacy runs (Conditioning tab) were imported as `Run` cardio via a
+one-off generated `archive/victor_runs.sql` (deterministic UUIDs, idempotent).
 
 ## Code layout
 
@@ -111,8 +112,10 @@ on this network). The repo is already linked to the project.
 Today/logging, History, Progress charts, Routines editor, Body weight, Group/leaderboards,
 Strength standards, Learn + BMR calculator.
 
-Deferred: Cardio — to be redesigned as its own section later. Keep the data model open to
-non-strength activity types.
+Cardio lives inside normal workouts (not a separate section): exercises with unit `min`, minutes in
+`sets.duration_sec`, plus optional `distance_m` / `steps` / `floors` / `calories` / `avg_hr`;
+`exercises.cardio_metric` picks the default extra field. Cardio PRs compare pace/distance, then
+steps/floors, then longest session; HR is stored but not compared. XP 2/min (60 min/day cap).
 
 ## v2 roadmap (decided with owner, from a Gemini-drafted spec)
 

@@ -15,7 +15,16 @@ const UNITS = [
   { id: 'kg', label: 'Weight (kg)' },
   { id: 'bw', label: 'Bodyweight (+ added lbs)' },
   { id: 'laps', label: 'Laps' },
-  { id: 'sec', label: 'Time' },
+  { id: 'sec', label: 'Time (timed efforts, faster = better)' },
+  { id: 'min', label: 'Cardio minutes' },
+]
+const CARDIO_METRICS = [
+  { id: 'steps', label: 'Steps (or floors)' },
+  { id: 'floors', label: 'Floors (or steps)' },
+  { id: 'mi', label: 'Distance — miles' },
+  { id: 'km', label: 'Distance — km' },
+  { id: 'm', label: 'Distance — meters' },
+  { id: 'calories', label: 'Calories' },
 ]
 const CATEGORIES = [
   { id: 'strength', label: 'Strength — progress weight' },
@@ -109,6 +118,7 @@ function ExerciseEditor({
 
   const [name, setName] = useState(exercise?.name ?? '')
   const [unit, setUnit] = useState(exercise?.unit ?? 'lbs')
+  const [cardioMetric, setCardioMetric] = useState(exercise?.cardio_metric ?? 'mi')
   const [category, setCategory] = useState(exercise?.category ?? 'strength')
   const [weights, setWeights] = useState<MuscleWeights>(() => (exercise ? muscleWeights(exercise) : {}))
   const [target, setTarget] = useState<number | null>(exercise?.target_reps ?? 8)
@@ -132,6 +142,7 @@ function ExerciseEditor({
       const shared = {
         name: name.trim(),
         unit,
+        cardio_metric: unit === 'min' ? cardioMetric : null,
         category,
         muscle_groups: muscleGroupsFromWeights(weights),
         muscle_weights: weights,
@@ -200,6 +211,23 @@ function ExerciseEditor({
               ))}
             </select>
           </label>
+          {unit === 'min' && (
+            <label className={ui.label}>
+              Also track
+              <select
+                className={ui.select}
+                value={cardioMetric}
+                disabled={!canEditShared}
+                onChange={(e) => setCardioMetric(e.target.value)}
+              >
+                {CARDIO_METRICS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className={ui.label}>
             Type
             <select

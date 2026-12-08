@@ -32,11 +32,12 @@ export function QuickExercise({ profileId, onCreated, onCancel }: Props) {
       const id = await api.createExercise({
         name: name.trim(),
         unit,
-        category,
+        category: unit === 'min' ? 'conditioning' : category,
         muscle_weights: weights,
         muscle_groups: muscleGroupsFromWeights(weights),
         target_reps: Number(target) || null,
         weight_increment: unit === 'lbs' ? 5 : unit === 'kg' ? 2.5 : 0,
+        cardio_metric: unit === 'min' ? 'mi' : null,
         created_by: profileId,
       })
       await queryClient.invalidateQueries({ queryKey: ['appData'] })
@@ -72,6 +73,7 @@ export function QuickExercise({ profileId, onCreated, onCancel }: Props) {
           <option value="kg">Weight (kg)</option>
           <option value="bw">Bodyweight</option>
           <option value="sec">Time</option>
+          <option value="min">Cardio minutes</option>
           <option value="laps">Laps</option>
         </select>
         <select
