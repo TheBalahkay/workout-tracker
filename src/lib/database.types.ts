@@ -726,40 +726,52 @@ export type Database = {
       }
       sets: {
         Row: {
+          avg_hr: number | null
+          calories: number | null
           completed_at: string | null
           distance_m: number | null
           duration_sec: number | null
+          floors: number | null
           id: string
           profile_id: string
           reps: number | null
           rir: number | null
           session_exercise_id: string
           set_number: number
+          steps: number | null
           weight: number | null
         }
         ComputedFields: never
         Insert: {
+          avg_hr?: number | null
+          calories?: number | null
           completed_at?: string | null
           distance_m?: number | null
           duration_sec?: number | null
+          floors?: number | null
           id: string
           profile_id: string
           reps?: number | null
           rir?: number | null
           session_exercise_id: string
           set_number: number
+          steps?: number | null
           weight?: number | null
         }
         Update: {
+          avg_hr?: number | null
+          calories?: number | null
           completed_at?: string | null
           distance_m?: number | null
           duration_sec?: number | null
+          floors?: number | null
           id?: string
           profile_id?: string
           reps?: number | null
           rir?: number | null
           session_exercise_id?: string
           set_number?: number
+          steps?: number | null
           weight?: number | null
         }
         Relationships: [

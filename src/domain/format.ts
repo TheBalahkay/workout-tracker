@@ -48,3 +48,23 @@ const STATUS_HINT: Record<Goal['status'], string> = {
 export function goalHint(goal: Goal): string {
   return STATUS_HINT[goal.status]
 }
+
+export const PR_LABEL: Record<import('./prs').PRKind, string> = {
+  weight: 'Weight PR',
+  e1rm: 'e1RM PR',
+  reps: 'Rep PR',
+  time: 'Time PR',
+  distance: 'Distance PR',
+  pace: 'Pace PR',
+  output: 'Steps PR',
+  duration: 'Longest session',
+}
+
+/** Human value for a PR, e.g. "5.5 km", "5:27/km", "2,100", "30:00". */
+export function formatPRValue(kind: import('./prs').PRKind, n: number): string {
+  if (kind === 'time' || kind === 'duration') return formatDuration(n)
+  if (kind === 'pace') return `${formatDuration(n)}/km`
+  if (kind === 'distance') return `${formatNumber(Math.round(n / 10) / 100)} km`
+  if (kind === 'output') return n.toLocaleString('en-US')
+  return formatNumber(n)
+}

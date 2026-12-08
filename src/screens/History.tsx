@@ -1,3 +1,4 @@
+import { PR_LABEL } from '../domain/format'
 import { useMemo, useState } from 'react'
 import type { AppData, AppIndex, Session } from '../data/appData'
 import { downloadCsv } from '../data/exportCsv'
@@ -7,7 +8,6 @@ import type { Insights } from '../data/insights'
 import { api, useApi } from '../data/mutations'
 import { addDays, localDate } from '../domain/dates'
 import { formatDuration, formatNumber, formatSets, plural } from '../domain/format'
-import type { PR } from '../domain/prs'
 import { BackHeader, Empty, Segmented } from '../ui/common'
 import ui from '../ui/common.module.css'
 import { PR_EXCLUSION_REASONS } from '../ui/constants'
@@ -29,8 +29,6 @@ type Range = (typeof RANGES)[number]['id']
 
 const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', opts)
-
-const PR_TEXT: Record<PR['kind'], string> = { weight: 'Weight PR', e1rm: 'e1RM PR', reps: 'Rep PR', time: 'Time PR' }
 
 export function History({ data, index, insights, onEdit }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -186,7 +184,7 @@ function SessionDetail({
                 <h3 className={styles.exName}>{config.name}</h3>
                 {prs.map((pr) => (
                   <span key={pr.kind} className={`${ui.chip} ${ui.chipPr}`}>
-                    {PR_TEXT[pr.kind]}
+                    {PR_LABEL[pr.kind]}
                   </span>
                 ))}
               </div>

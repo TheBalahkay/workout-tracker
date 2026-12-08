@@ -1,3 +1,4 @@
+import { PR_LABEL } from '../../domain/format'
 import type { AppData } from '../../data/appData'
 import type { GroupData, GroupSession } from '../../data/groupData'
 import type { GroupInsights } from '../../data/groupInsights'
@@ -8,8 +9,6 @@ import { BackHeader } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { Comments } from './Comments'
 import styles from './group.module.css'
-
-const PR_TEXT = { weight: 'Weight PR', e1rm: 'e1RM PR', reps: 'Rep PR', time: 'Time PR' } as const
 
 interface Props {
   session: GroupSession
@@ -54,7 +53,7 @@ export function SessionView({ session, group, insights, data, onBack, onOpenProf
                 <h3 className={styles.liftTitle}>{exercise.name}</h3>
                 {prs.map((p) => (
                   <span key={p.kind} className={`${ui.chip} ${ui.chipPr}`}>
-                    {PR_TEXT[p.kind]}
+                    {PR_LABEL[p.kind]}
                   </span>
                 ))}
               </div>

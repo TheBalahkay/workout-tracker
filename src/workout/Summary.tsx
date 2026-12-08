@@ -1,16 +1,10 @@
-import { formatDuration, formatNumber, plural } from '../domain/format'
+import { PR_LABEL, formatPRValue } from '../domain/format'
+import { plural } from '../domain/format'
 import type { PR } from '../domain/prs'
 import type { WorkoutResult } from './WorkoutScreen'
 import styles from './Summary.module.css'
 
-const PR_LABEL: Record<PR['kind'], string> = {
-  weight: 'Heaviest weight',
-  e1rm: 'Best est. 1RM',
-  reps: 'Most reps',
-  time: 'Fastest time',
-}
-
-const show = (pr: PR, n: number) => (pr.kind === 'time' ? formatDuration(n) : formatNumber(n))
+const show = (pr: PR, n: number) => formatPRValue(pr.kind, n)
 
 export function Summary({ result, onDone }: { result: WorkoutResult; onDone: () => void }) {
   return (

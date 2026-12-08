@@ -60,3 +60,24 @@ describe('detectPRs', () => {
     expect(detectPRs(rehab, history, log('2026-07-13', [[12, 200]]))).toEqual([])
   })
 })
+
+describe('cardio PRs', () => {
+  const run = (date: string, min: number, km: number | null, steps: number | null = null) => ({
+    exerciseId: 1,
+    performedOn: date,
+    sets: [{ reps: null, weight: null, durationSec: min * 60, distanceM: km ? km * 1000 : null, steps }],
+  })
+  const cfg = config({ unit: 'min', category: 'conditioning' })
+  it('compares pace and distance when distance is logged', () => {
+    expect(detectPRs(cfg, [run('2026-12-01', 30, 5)], run('2026-12-03', 30, 5.5)).map((p) => p.kind)).toEqual([
+      'pace',
+      'distance',
+    ])
+  })
+  it('compares steps when output is logged, otherwise the longest session', () => {
+    expect(detectPRs(cfg, [run('2026-12-01', 25, null, 2015)], run('2026-12-03', 25, null, 2100))[0].kind).toBe(
+      'output',
+    )
+    expect(detectPRs(cfg, [run('2026-12-01', 20, null)], run('2026-12-03', 30, null))[0].kind).toBe('duration')
+  })
+})

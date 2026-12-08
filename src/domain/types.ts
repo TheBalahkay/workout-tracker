@@ -1,5 +1,5 @@
 export type Category = 'strength' | 'amrap' | 'conditioning' | 'rehab'
-export type Unit = 'lbs' | 'kg' | 'bw' | 'sec' | 'laps'
+export type Unit = 'lbs' | 'kg' | 'bw' | 'sec' | 'laps' | 'min'
 export type Progression = 'weight' | 'reps'
 
 /** An exercise with shared defaults, personal overrides, and routine overrides already applied. */
@@ -21,6 +21,10 @@ export interface LoggedSet {
   reps: number | null
   weight: number | null
   durationSec: number | null
+  /** Cardio extras (all optional). */
+  distanceM?: number | null
+  steps?: number | null
+  floors?: number | null
 }
 
 /** One exercise as performed in one session. */

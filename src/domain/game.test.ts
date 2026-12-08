@@ -140,3 +140,27 @@ describe('rivals, purists and shields', () => {
     expect(computeStreak(dates, '2026-12-01', ['2026-11-16']).longest).toBe(2)
   })
 })
+
+describe('cardio', () => {
+  const cardio = (date: string, min: number) => ({
+    performedOn: date,
+    exerciseId: 9,
+    unit: 'min' as const,
+    sets: [{ reps: null, weight: null, durationSec: min * 60 }],
+    hitTarget: false,
+  })
+  it('earns 2 XP per minute, capped at 60 minutes a day', () => {
+    const xp = computeXp([cardio('2026-12-01', 25), cardio('2026-12-02', 90)], () => ({}), 0, 0, 0)
+    expect(xp.cardioMinutes).toBe(85)
+    expect(xp.total).toBe(170)
+    expect(xp.sets).toBe(0)
+  })
+  it('deals boss damage per 5 minutes', () => {
+    const raid = bossRaid(
+      [{ memberId: 'a', performedOn: '2026-11-30', logs: [cardio('2026-11-30', 25)] }],
+      '2026-12-03',
+      () => 0,
+    )
+    expect(raid.damage).toBe(5)
+  })
+})
