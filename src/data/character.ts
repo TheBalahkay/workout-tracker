@@ -13,7 +13,7 @@ import {
 } from '../domain/achievements'
 import { addDays, localDate, weekStart } from '../domain/dates'
 import { computeStats, formRuns, isWorkingSet, STAT_GROUPS, type StatId } from '../domain/game'
-import { TRACKS, trackSeries } from '../domain/landmarks'
+import { exerciseLookup, TRACKS, trackSeries } from '../domain/landmarks'
 import { muscleWeights, type MuscleId } from '../domain/muscles'
 import { prTimeline } from '../domain/prs'
 import { standingFor, type Sex } from '../domain/standards'
@@ -200,8 +200,9 @@ export function buildCharacter(input: Input): Character {
     cardio: sumSeries(cardio),
     comeback: countSeries(input.private?.rehabFinishedOn ?? []),
   }
+  const exerciseOf = exerciseLookup(input.exercises)
   for (const track of TRACKS) {
-    const points = trackSeries(track, sessions)
+    const points = trackSeries(track, sessions, exerciseOf)
     for (const l of track.landmarks) series[landmarkId(track, l)] = points
   }
 

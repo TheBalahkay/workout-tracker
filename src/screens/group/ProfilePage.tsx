@@ -132,6 +132,7 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
             key={t.id}
             track={t}
             sessions={group.sessions.filter((s) => s.profile_id === memberId)}
+            exercises={data.exercises}
             achievements={character.achievements}
             onOpen={(s) => setBadge(s.def.id)}
             note={isMe && !display.showTracks ? 'hidden from friends' : undefined}

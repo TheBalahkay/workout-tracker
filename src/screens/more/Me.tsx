@@ -100,6 +100,7 @@ export function Me({
           key={t.id}
           track={t}
           sessions={data.sessions}
+          exercises={data.exercises}
           achievements={character.achievements}
           onOpen={(s) => setBadge(s.def.id)}
         />

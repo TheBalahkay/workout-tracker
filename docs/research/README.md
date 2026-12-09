@@ -10,6 +10,6 @@ each fact carries its source. Add a dated section when a topic is revisited, and
 | [information-architecture.md](information-architecture.md) | Menus, sub-tabs, profile hubs (v3 step 2) |
 | [social.md](social.md) | Kudos, opt-in comparison |
 | [crews.md](crews.md) | Small-group co-op, invites, ownership, visible individual effort (v3 step 4) |
-| [landmarks-and-recovery.md](landmarks-and-recovery.md) | Landmark step counts, recovery-path sources |
+| [landmarks-and-recovery.md](landmarks-and-recovery.md) | Landmark step counts, rowing and run/walk distances (v3 step 5), recovery-path sources |
 | [positive-first.md](positive-first.md) | Past-self comparison, kudos + long-press, improvement leaderboards (v3 step 3) |
 | [pwa-fixed-tab-bar.md](pwa-fixed-tab-bar.md) | iOS installed-app viewport bugs behind the floating tab bar |

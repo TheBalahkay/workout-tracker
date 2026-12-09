@@ -9,6 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 14,
+    date: '2026-12-09',
+    title: 'Run, walk and row to landmarks',
+    items: [
+      'New Run & walk routes: your logged miles cross the Golden Gate Bridge, lap Central Park, finish a marathon and head for the Appalachian Trail.',
+      'New Rowing landmarks: Henley, the Boat Race, the English Channel… all the way across the Atlantic.',
+      'Landmark climbs keep going past the Burj Khalifa: Kilimanjaro and Everest, counted in stair-climber steps.',
+      'Only the matching cardio counts: rowing machine meters for rowing, runs and walks for miles.',
+      'Every landmark has its own badge. Tap one to see what it means and how far the next lap is.',
+    ],
+  },
+  {
     id: 13,
     date: '2026-12-09',
     title: 'Crews',

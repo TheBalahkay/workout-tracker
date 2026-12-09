@@ -161,8 +161,13 @@ Game mechanics (built, `src/domain/game.ts`, all derived from logged data):
   ids, max 3) first, then latest earned (one per category) fill open slots. Profile display settings
   live in `preferences.profile` (`showStats`, `showTracks`) + the `show_split` column; read them via
   `profileDisplay()` and write with `withProfileDisplay()` (keeps other preference keys).
-- Activity tracks (`src/domain/landmarks.ts`): `ActivityTrack` = unit + verb + `measure(set)` +
-  landmarks; `TRACKS` drives `TrackCard` and landmark achievements. Add rowing/run tracks there.
+- Activity tracks (`src/domain/landmarks.ts`): `ActivityTrack` = unit + verb + `matches(exercise)` +
+  `measure(set)` + decimals + landmarks; `TRACKS` = stairs (steps), run & walk (miles from `distance_m`),
+  rowing (meters) and drives `TrackCard` and landmark achievements. `matches` only accepts timed (`min`)
+  exercises by name (so Barbell Rows / Sled Push / Bike never count); `trackTotal`/`trackSeries` need
+  `exerciseLookup(exercises)`. Show amounts with `formatAmount` (totals round down, to-go rounds up).
+  Every distance is sourced in `docs/research/landmarks-and-recovery.md`. Mountains are converted at an
+  8-inch stair-climber step, and the landmark notes say so.
 - Weekly boss raid per crew (HP = 30 × crew members active in the last 4 weeks; 1 damage per working
   set, 2 on a target-hit lift). (The ghost rival was removed in v3 step 3; stale `preferences.rival`
   keys may remain in the DB and are ignored.)
@@ -191,7 +196,7 @@ Themes: `data-theme` on <html> (iron/ember/ocean/grape/light) via `applyTheme()`
 Use `var(--accent)` / `color-mix(...)` for accent tints, never hard-coded lime.
 Later / maybe a companion app: pixel avatar, quests.
 
-## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; steps 1–3 done 2026-12-08, step 4 done 2026-12-09)
+## v3 cohesion pass (decided with owner 2026-12-08; ALL 5 STEPS DONE: 1–3 on 2026-12-08, 4–5 on 2026-12-09)
 
 Why: features were added one request at a time and feel bolted on. Principles the owner wants:
 1. **You vs. you first** — progress is framed against your own past, not others.
@@ -242,14 +247,13 @@ Build order (owner approved; do one step per session, screenshot before/after ea
    + squad combo with visible individual damage; Crew tab shows your main crew, switcher only when
    in 2+. Boss raid / squad combo / This Week are currently computed over the whole group — scope
    them to the crew.
-5. **More activity tracks** — rowing and run/walk landmarks with researched distances (use the
+5. ~~**More activity tracks**~~ (DONE; see the Activity tracks bullet above) — rowing and run/walk landmarks with researched distances (use the
    web-research-curl skill; verify Gemini numbers, e.g. its Kilimanjaro/Everest step counts are unchecked).
 
-Step 5 starting points: `TRACKS` in `src/domain/landmarks.ts`; research notes in
-`docs/research/landmarks-and-recovery.md`. Crew follow-ups (not built): "crew relay climbs" (pool steps
-toward big climbs), explicit ownership transfer, crew-scoped feed.
+Follow-ups (not built): "crew relay climbs" (pool a crew's track totals toward a big landmark), explicit
+crew ownership transfer, crew-scoped feed, a Bike track, a next-morning pain check-in for recovery.
 
-### Session workflow (how steps 1–4 were run; keep doing it this way)
+### Session workflow (how every v3 step was run; keep doing it this way)
 1. Research with the web-research-curl skill (`read`/`deep`/`papers` on real sources, not snippets); log findings +
    sources + a "Decisions for Iron" list in `docs/research/<topic>.md` and index it in its README.
 2. Before screenshots of every screen you'll touch, using the preview harness above.

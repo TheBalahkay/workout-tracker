@@ -1,5 +1,13 @@
+import { useMemo } from 'react'
 import { landmarkId, type AchievementState } from '../domain/achievements'
-import { trackProgress, trackTotal, type ActivityTrack } from '../domain/landmarks'
+import {
+  exerciseLookup,
+  formatAmount,
+  trackProgress,
+  trackTotal,
+  type ActivityTrack,
+  type TrackExercise,
+} from '../domain/landmarks'
 import type { Session } from '../data/appData'
 import { ProgressBar } from './common'
 import styles from './TrackCard.module.css'
@@ -8,17 +16,19 @@ import styles from './TrackCard.module.css'
 export function TrackCard({
   track,
   sessions,
+  exercises,
   achievements,
   onOpen,
   note,
 }: {
   track: ActivityTrack
   sessions: Pick<Session, 'session_exercises'>[]
+  exercises: (TrackExercise & { id: number })[]
   achievements: AchievementState[]
   onOpen: (s: AchievementState) => void
   note?: string
 }) {
-  const total = trackTotal(track, sessions)
+  const total = useMemo(() => trackTotal(track, sessions, exerciseLookup(exercises)), [track, sessions, exercises])
   if (total <= 0) return null
   const p = trackProgress(track, total)
   const stateFor = (id: string) => achievements.find((a) => a.def.id === id)
@@ -29,12 +39,12 @@ export function TrackCard({
         {note && <span className={styles.note}> · {note}</span>}
       </p>
       <p className={styles.total}>
-        {total.toLocaleString('en-US')} <span>{track.unit} all time</span>
+        {formatAmount(track, total)} <span>{track.unit} all time</span>
       </p>
       <ProgressBar value={p.next.progress} />
       <p className={styles.next}>
-        {p.next.remaining.toLocaleString('en-US')} {track.unit} to the top of <strong>{p.next.landmark.name}</strong>{' '}
-        <span>({p.next.landmark.note})</span>
+        {formatAmount(track, p.next.remaining, 'up')} {track.unit} {track.toward}{' '}
+        <strong>{p.next.landmark.name}</strong> <span>({p.next.landmark.note})</span>
       </p>
       {p.conquered.length > 0 && (
         <div className={styles.chips}>

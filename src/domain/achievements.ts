@@ -3,7 +3,7 @@
 // thresholds. Everything is derived from logged data, dated from history, and explainable: what it
 // means, how each tier is earned, when you earned it and how far the next tier is.
 // Design notes and sources: archive/research-achievements-2026-12-08.md (local only).
-import { TRACKS, type ActivityTrack, type Landmark } from './landmarks'
+import { formatAmount, TRACKS, type ActivityTrack, type Landmark } from './landmarks'
 import { LEVELS } from './standards'
 
 export type AchievementCategory = 'consistency' | 'progress' | 'strength' | 'engine' | 'tracks' | 'recovery'
@@ -35,7 +35,7 @@ export interface AchievementDef {
   /** Fixed ladder (most achievements). */
   tiers?: Tier[]
   /** Open-ended ladder: a new tier every `every` units (landmarks: ×1, ×2, ×3 …). */
-  repeat?: { every: number; name: string; unit: string }
+  repeat?: { every: number; name: string; unit: string; decimals: number }
   /** Short label for a value, e.g. "12 weeks", "×5". */
   format: (value: number) => string
   /** Built from private health data (Recovery): only the owner ever sees it, never showcased. */
@@ -186,13 +186,14 @@ export function landmarkId(track: ActivityTrack, landmark: Landmark) {
 }
 
 function landmarkDef(track: ActivityTrack, l: Landmark): AchievementDef {
+  const amount = (v: number) => formatAmount(track, v, 'up')
   return {
     id: landmarkId(track, l),
     name: l.name,
     category: 'tracks',
-    description: `${n(l.amount)} ${track.unit} ${l.note}. Your lifetime ${track.unit} count toward it again and again.`,
-    howEarned: (at) => `${capitalize(track.verb)} ${n(at)} lifetime ${track.unit}`,
-    repeat: { every: l.amount, name: l.name, unit: track.unit },
+    description: `${amount(l.amount)} ${track.unit}, ${l.note}. Your lifetime ${track.unit} count toward it again and again.`,
+    howEarned: (at) => `${capitalize(track.verb)} ${amount(at)} lifetime ${track.unit}`,
+    repeat: { every: l.amount, name: l.name, unit: track.unit, decimals: track.decimals },
     format: (v) => `×${Math.floor(v / l.amount)}`,
   }
 }
@@ -268,7 +269,7 @@ export function evaluate(def: AchievementDef, series: Point[]): AchievementState
         def.id === 'rank'
           ? null
           : def.repeat
-            ? `${n(nextTier.at - value)} ${def.repeat.unit}`
+            ? `${formatAmount(def.repeat, nextTier.at - value, 'up')} ${def.repeat.unit}`
             : def.format(Math.ceil(nextTier.at - value)),
     },
     explain: explain(def, value, tier),
@@ -280,9 +281,11 @@ function explain(def: AchievementDef, value: number, tier: number): string {
     const track = TRACKS.find((t) => def.id.startsWith(`${t.id}-`))!
     const times = Math.floor(value / def.repeat.every)
     const u = def.repeat.unit
-    if (times === 0) return `${n(value)} of ${n(def.repeat.every)} ${u} so far.`
+    const total = formatAmount(track, value)
+    const size = formatAmount(track, def.repeat.every, 'up')
+    if (times === 0) return `${total} of ${size} ${u} so far.`
     const howOften = times === 1 ? 'once' : times === 2 ? 'twice' : `${times} times`
-    return `${def.name} ×${times} = your ${n(value)} lifetime ${u} ${track.verb} its ${n(def.repeat.every)} ${u} ${howOften}.`
+    return `${def.name} ×${times} = your ${total} lifetime ${u} ${track.verb} its ${size} ${u} ${howOften}.`
   }
   if (def.id === 'rank')
     return tier > 0 ? `Your best lift is ranked ${def.format(value)}.` : 'No lift ranked Novice yet.'
