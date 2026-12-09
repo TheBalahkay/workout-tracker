@@ -1,4 +1,3 @@
-import { resolveExercise } from '../domain/config'
 import { addDays, localDate, weekStart } from '../domain/dates'
 import { standingFor, type Sex, type Standing } from '../domain/standards'
 import { xpStanding, type XpStanding } from '../domain/xp'
@@ -9,7 +8,7 @@ import { prTimeline, type PR } from '../domain/prs'
 import { computeStreak, type Streak } from '../domain/streak'
 import type { ExerciseLog } from '../domain/types'
 import type { AppData } from './appData'
-import type { GroupData, GroupSession } from './groupData'
+import { memberConfig, type GroupData, type GroupSession } from './groupData'
 
 export interface Member {
   id: string
@@ -43,6 +42,7 @@ export function buildGroupInsights(group: GroupData, data: AppData): GroupInsigh
   const weekAgo = addDays(today, -7)
   const monthAgo = addDays(today, -30)
   const exercises = new Map(data.exercises.map((e) => [e.id, e]))
+  const configFor = memberConfig(group, exercises)
   const names = new Map(group.profiles.map((p) => [p.id, p.display_name]))
 
   const logs = new Map<number, Map<string, ExerciseLog[]>>()
@@ -66,9 +66,8 @@ export function buildGroupInsights(group: GroupData, data: AppData): GroupInsigh
   for (const [exerciseId, byMember] of logs) {
     const exercise = exercises.get(exerciseId)
     if (!exercise) continue
-    const config = resolveExercise(exercise)
     for (const [memberId, memberLogs] of byMember) {
-      for (const t of prTimeline(config, memberLogs)) {
+      for (const t of prTimeline(configFor(memberId, exerciseId)!, memberLogs)) {
         if (!t.prs.length) continue
         const key = `${memberId}|${t.log.performedOn}`
         prsBySessionDay.set(key, (prsBySessionDay.get(key) ?? 0) + 1)
@@ -134,6 +133,7 @@ export interface MemberSummary {
 /** Level, PRs and best lifts for one member, computed from the shared group data. */
 export function memberSummary(group: GroupData, data: AppData, memberId: string): MemberSummary {
   const exercises = new Map(data.exercises.map((e) => [e.id, e]))
+  const configFor = memberConfig(group, exercises)
   const profile = group.profiles.find((p) => p.id === memberId)
   const sex: Sex = profile?.sex === 'female' ? 'female' : 'male'
   const bodyWeight = group.bodyWeights.find((b) => b.profile_id === memberId)?.weight_lbs ?? null
@@ -157,7 +157,7 @@ export function memberSummary(group: GroupData, data: AppData, memberId: string)
   for (const [id, logs] of byExercise) {
     const exercise = exercises.get(id)
     if (!exercise) continue
-    const timeline = prTimeline(resolveExercise(exercise), logs)
+    const timeline = prTimeline(configFor(memberId, id)!, logs)
     prs += timeline.filter((t) => t.prs.length).length
     const e1rm = Math.max(0, ...timeline.filter((t) => t.eligible).map((t) => t.bests.e1rm))
     if (e1rm > 0) {

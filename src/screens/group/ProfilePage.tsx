@@ -8,7 +8,7 @@ import { AchievementCatalog, AchievementSheet, Showcase } from '../../ui/Achieve
 import { TrackCard } from '../../ui/TrackCard'
 import { TRACKS } from '../../domain/landmarks'
 import { profileDisplay, type AppData } from '../../data/appData'
-import type { GroupData } from '../../data/groupData'
+import { memberConfig, type GroupData } from '../../data/groupData'
 import { memberSummary, type GroupInsights } from '../../data/groupInsights'
 import { api, useApi, useShowcasePicks } from '../../data/mutations'
 import { formatNumber, plural } from '../../domain/format'
@@ -35,6 +35,7 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
   // Friends' characters use group-readable data only (no pain or recovery logs).
   const theirs = useMemo(() => {
     if (isMe) return null
+    const configFor = memberConfig(group, new Map(data.exercises.map((e) => [e.id, e])))
     const p = group.profiles.find((x) => x.id === memberId)
     return buildCharacter({
       sessions: group.sessions.filter((s) => s.profile_id === memberId),
@@ -43,6 +44,7 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
       bodyWeight: group.bodyWeights.find((b) => b.profile_id === memberId)?.weight_lbs ?? null,
       today,
       shieldWeeks: group.shields.filter((x) => x.profile_id === memberId).map((x) => x.week_start),
+      configFor: (id) => configFor(memberId, id),
     })
   }, [group, data, memberId, today, isMe])
   const character = theirs ?? mine

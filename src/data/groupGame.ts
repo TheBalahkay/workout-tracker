@@ -1,13 +1,13 @@
-import { resolveExercise } from '../domain/config'
 import type { WeekSession } from '../domain/game'
 import type { Unit } from '../domain/types'
 import type { AppData } from './appData'
-import type { GroupData } from './groupData'
+import { memberConfig, type GroupData } from './groupData'
 import { hitTarget } from './insights'
 
 /** Everyone's sessions in the shape the game rules use, plus each member's best weight per lift. */
 export function groupGameData(group: GroupData, data: AppData) {
   const exercises = new Map(data.exercises.map((e) => [e.id, e]))
+  const configFor = memberConfig(group, exercises)
   const tags = new Map(group.routines.map((r) => [r.id, r.tags]))
   const best = new Map<string, number>()
   const sessions: WeekSession[] = group.sessions.map((s) => ({
@@ -27,7 +27,7 @@ export function groupGameData(group: GroupData, data: AppData) {
           exerciseId: se.exercise_id,
           unit: exercise.unit as Unit,
           sets,
-          hitTarget: hitTarget(resolveExercise(exercise), sets),
+          hitTarget: hitTarget(configFor(s.profile_id, se.exercise_id), sets),
         },
       ]
     }),

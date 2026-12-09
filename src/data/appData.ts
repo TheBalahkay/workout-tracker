@@ -30,7 +30,9 @@ async function fetchAppData(profileId: string) {
             'sets(id, set_number, reps, weight, rir, duration_sec, distance_m, steps, floors, calories, avg_hr))',
         )
         .eq('profile_id', profileId)
-        .order('performed_on', { ascending: false }),
+        // Secondary order keeps same-day sessions stable between fetches (XP depends on order).
+        .order('performed_on', { ascending: false })
+        .order('id'),
       supabase
         .from('body_weights')
         .select('measured_on, weight_lbs')

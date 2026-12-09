@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { resolveExercise, type ExerciseDefaults } from '../domain/config'
+import type { ExerciseConfig } from '../domain/types'
 import {
   ACHIEVEMENTS,
   countSeries,
@@ -45,6 +46,8 @@ interface Input {
   today: string
   shieldWeeks: string[]
   mvd?: number
+  /** The member's exercise config (personal targets + PR baseline); defaults to shared settings. */
+  configFor?: (exerciseId: number) => ExerciseConfig | null
   /** Omitted when building a friend's character. */
   private?: PrivateInputs
 }
@@ -81,6 +84,15 @@ export function useMyCharacter(data: AppData): Character {
         today,
         shieldWeeks: (shields ?? []).filter((s) => s.profile_id === data.profile.id).map((s) => s.week_start),
         mvd: volumeSettings(data).mvd,
+        configFor: (id) => {
+          const e = data.exercises.find((x) => x.id === id)
+          return e
+            ? resolveExercise(
+                e,
+                data.settings.find((x) => x.exercise_id === id),
+              )
+            : null
+        },
         private: privateInputs(data),
       }),
     [data, shields, today],
@@ -92,6 +104,7 @@ export function buildCharacter(input: Input): Character {
   const exercises = new Map(input.exercises.map((e) => [e.id, e]))
   const weightsFor = (id: number) => (exercises.has(id) ? muscleWeights(exercises.get(id)!) : {})
   const sessions = [...input.sessions].sort((a, b) => a.performed_on.localeCompare(b.performed_on))
+  const configFor = (id: number) => input.configFor?.(id) ?? resolveExercise(exercises.get(id)!)
 
   const logs = new Map<number, ExerciseLog[]>()
   const targetLogs = new Map<number, { performedOn: string; hitTarget: boolean }[]>()
@@ -110,7 +123,7 @@ export function buildCharacter(input: Input): Character {
       ])
       targetLogs.set(se.exercise_id, [
         ...(targetLogs.get(se.exercise_id) ?? []),
-        { performedOn: s.performed_on, hitTarget: hitTarget(resolveExercise(exercise), sets) },
+        { performedOn: s.performed_on, hitTarget: hitTarget(configFor(se.exercise_id), sets) },
       ])
       entries.push({
         performedOn: s.performed_on,
@@ -133,7 +146,7 @@ export function buildCharacter(input: Input): Character {
   const rankPoints: Point[] = []
   for (const [id, exLogs] of logs) {
     const exercise = exercises.get(id)!
-    const timeline = prTimeline(resolveExercise(exercise), exLogs)
+    const timeline = prTimeline(configFor(id), exLogs)
     for (const t of timeline) if (t.prs.length) prDates.push(t.log.performedOn)
     if (!input.bodyWeight) continue
     let running = 0
