@@ -100,6 +100,21 @@ export const api = {
   async removeMember(email: string) {
     await check(supabase.from('members').delete().eq('email', email))
   },
+  async listInviteLinks() {
+    const { data } = await check(supabase.from('invite_links').select('*').order('created_at', { ascending: false }))
+    return data!
+  },
+  /** A shareable sign-up link: anyone who opens it can join, until it expires or runs out of uses. */
+  async createInviteLink(createdBy: string, days: number, maxUses: number): Promise<string> {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+    const code = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => alphabet[b % alphabet.length]).join('')
+    const expires_at = new Date(Date.now() + days * 86_400_000).toISOString()
+    await check(supabase.from('invite_links').insert({ code, created_by: createdBy, expires_at, max_uses: maxUses }))
+    return code
+  },
+  async revokeInviteLink(code: string) {
+    await check(supabase.from('invite_links').update({ revoked_at: new Date().toISOString() }).eq('code', code))
+  },
   async createRehabTrack(row: TablesInsert<'rehab_tracks'>) {
     const { data } = await check(supabase.from('rehab_tracks').insert(row).select('id').single())
     return data!.id

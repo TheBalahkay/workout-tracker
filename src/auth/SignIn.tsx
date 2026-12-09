@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { appUrl, supabase } from '../lib/supabase'
+import { pendingInvite } from './useAuth'
 import styles from './SignIn.module.css'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -8,7 +9,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function friendly(message: string): string {
   // private.handle_new_user() rejects sign-ups that aren't on the invite list.
   if (/database error|invite-only|not on the list/i.test(message))
-    return 'That email isn’t on the invite list yet. Ask whoever invited you to add it.'
+    return pendingInvite()
+      ? 'That invite link has expired or been used up. Ask for a new one.'
+      : 'That email isn’t on the invite list yet. Ask whoever invited you for an invite link.'
   if (/rate limit|security purposes|seconds/i.test(message)) return 'Too many tries. Wait a minute, then try again.'
   if (/expired|invalid/i.test(message)) return 'That code didn’t work. Check it, or send a new one.'
   return message
@@ -41,9 +44,15 @@ export function SignIn({ error }: { error: string | null }) {
     if (!EMAIL_PATTERN.test(value)) return setFailure('That doesn’t look like an email address.')
     setPending(true)
     setFailure(null)
+    // An invite link's code rides along as sign-up metadata; the database redeems it.
+    const invite = pendingInvite()
     const { error } = await supabase.auth.signInWithOtp({
       email: value,
-      options: { shouldCreateUser: true, emailRedirectTo: appUrl() },
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: appUrl(),
+        data: invite ? { invite_code: invite } : undefined,
+      },
     })
     setPending(false)
     if (error) return setFailure(friendly(error.message))
@@ -68,6 +77,9 @@ export function SignIn({ error }: { error: string | null }) {
       <h1 className={styles.title}>Iron</h1>
       <p className={styles.tagline}>Log lifts fast. Train with friends.</p>
 
+      {pendingInvite() && !message && (
+        <p className={styles.invite}>You’ve been invited. Sign in with Google or your email to join.</p>
+      )}
       {message && (
         <p className={styles.error} role="alert">
           {message}
@@ -144,7 +156,9 @@ export function SignIn({ error }: { error: string | null }) {
               Email me a sign-in code
             </button>
           </form>
-          <p className={styles.note}>Invite only — use the email address your invite was sent to.</p>
+          {!pendingInvite() && (
+            <p className={styles.note}>Invite only — open your invite link, or use the email you were invited with.</p>
+          )}
         </>
       )}
     </main>

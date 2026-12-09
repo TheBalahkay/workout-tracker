@@ -18,6 +18,7 @@ export const CHANGELOG: Release[] = [
       'New exercises from friends are tagged New for two weeks.',
       'Typing a name that already exists? The app suggests the existing exercise so the library doesn’t fill with duplicates.',
       'Sign in with an emailed code: friends without Google can join too.',
+      'Admins can share an invite link (More → Invite friends): anyone who opens it can sign themselves up until it expires or fills.',
       'Info sheets float above the bottom edge, so nothing looks cut off.',
       'Cardio on Progress shows your best distance or steps instead of “0 reps”.',
     ],

@@ -103,6 +103,12 @@ End each topic with a short "Decisions for Iron" list. Never put personal data i
   library, More → Resources), `routines.tags` (`RECOVERY_TAGS` in game.ts = recovery / rehab / injury recovery),
   `profiles.bio` + `show_split` (profile pages in Group). Group feed shows the last 30 days.
 - Admins manage the invite list in-app (More → Invite friends); `members` has admin-only RLS.
+- Invite links (`invite_links`, admin-only RLS; `?invite=CODE`, expiry + max uses + revoke): the code is
+  kept in localStorage (`iron.inviteCode`, survives the Google redirect). Email sign-ups pass it as
+  `options.data.invite_code` and `private.handle_new_user()` redeems it. Uninvited Google sign-ups are
+  created WITHOUT a profile (no access), then `useAuth` calls `redeem_invite(code)`. That also attaches
+  accounts whose email was added to `members` later. Uninvited email sign-ups are still rejected, so no
+  codes go to random addresses. Redeeming adds the email to `members`.
 - Sign-in: Google OAuth **or** an emailed one-time code (`signInWithOtp` + `verifyOtp`, typed into the
   app so it works in the installed PWA). Email delivery needs custom SMTP plus `{{ .Token }}` in the
   Magic link and Confirm sign up templates (see `docs/research/email-sign-in.md`); without it Supabase

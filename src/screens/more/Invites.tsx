@@ -2,12 +2,105 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { AppData } from '../../data/appData'
 import { api } from '../../data/mutations'
-import { BackHeader, Empty, Section } from '../../ui/common'
+import { BackHeader, Empty, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import styles from './more.module.css'
 
 const APP_LINK = 'https://thebalahkay.github.io/workout-tracker/'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const DAYS = [
+  { id: '1', label: '1 day' },
+  { id: '7', label: '1 week' },
+  { id: '30', label: '30 days' },
+] as const
+const USES = [
+  { id: '1', label: '1 person' },
+  { id: '5', label: '5' },
+  { id: '20', label: '20' },
+] as const
+
+const linkFor = (code: string) => `${APP_LINK}?invite=${code}`
+
+async function share(text: string, onCopied: () => void) {
+  if (navigator.share) await navigator.share({ title: 'Iron', text }).catch(() => {})
+  else await navigator.clipboard.writeText(text).then(onCopied)
+}
+
+/** Admin: shareable sign-up links (expire, limited uses, revocable). */
+function InviteLinks({ data }: { data: AppData }) {
+  const links = useQuery({ queryKey: ['inviteLinks'], queryFn: api.listInviteLinks })
+  const [days, setDays] = useState<(typeof DAYS)[number]['id']>('7')
+  const [uses, setUses] = useState<(typeof USES)[number]['id']>('5')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
+  const now = Date.now()
+  const live = (links.data ?? []).filter((l) => !l.revoked_at && Date.parse(l.expires_at) > now && l.uses < l.max_uses)
+  const message = (code: string) =>
+    `Join me on Iron, my workout tracker: ${linkFor(code)}\nOpen the link, then sign in with Google or your email.`
+
+  async function create() {
+    setBusy(true)
+    setError(null)
+    try {
+      // iOS only opens the share sheet straight from a tap, so the new link gets its own Share button.
+      await api.createInviteLink(data.profile.id, Number(days), Number(uses))
+      await links.refetch()
+    } catch {
+      setError('Couldn’t make a link — try again.')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <Section title="Invite link">
+      <div className={styles.form}>
+        <span className={ui.label}>Works for</span>
+        <Segmented options={DAYS} value={days} onChange={setDays} />
+        <span className={ui.label}>How many people can join with it</span>
+        <Segmented options={USES} value={uses} onChange={setUses} />
+        <button type="button" className={ui.primary} disabled={busy} onClick={create}>
+          {busy ? 'Making…' : 'Make an invite link'}
+        </button>
+        {error && <p className={styles.error}>{error}</p>}
+      </div>
+      {live.length > 0 && (
+        <div className={ui.list}>
+          {live.map((l) => (
+            <div key={l.code} className={ui.row}>
+              <div className={styles.menuText}>
+                <span className={styles.menuTitle}>
+                  {l.uses} of {l.max_uses} joined
+                </span>
+                <span className={ui.muted}>
+                  Expires {new Date(l.expires_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                </span>
+              </div>
+              <button
+                type="button"
+                className={ui.secondary}
+                onClick={() => share(message(l.code), () => setCopied(l.code))}
+              >
+                {copied === l.code ? 'Copied' : 'Share'}
+              </button>
+              <button
+                type="button"
+                className={ui.danger}
+                onClick={async () => {
+                  if (!confirm('Turn this link off? Nobody else can join with it.')) return
+                  await api.revokeInviteLink(l.code)
+                  await links.refetch()
+                }}
+              >
+                Turn off
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Section>
+  )
+}
 
 /** Admin-only: manage who can sign in. Sign-up is rejected for any email not on this list. */
 export function Invites({ data, onBack }: { data: AppData; onBack: () => void }) {
@@ -42,11 +135,14 @@ export function Invites({ data, onBack }: { data: AppData; onBack: () => void })
     <div>
       <BackHeader title="Invite friends" onBack={onBack} />
       <p className={styles.hint}>
-        Iron is invite-only. Add a friend’s email here, then send them the link. They sign in with Google (if it’s a
-        Google account) or with a code emailed to that address. Anyone not on the list is turned away at sign-in.
+        Iron is invite-only. Easiest: make an invite link and text it. Whoever opens it can sign up with Google or an
+        emailed code, until the link expires or runs out of uses. Or add one email at a time below. Anyone without
+        either is turned away at sign-in.
       </p>
 
-      <Section title="Invite">
+      <InviteLinks data={data} />
+
+      <Section title="Or add one email">
         <div className={styles.form}>
           <input
             className={ui.input}

@@ -356,6 +356,45 @@ export type Database = {
           },
         ]
       }
+      invite_links: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          max_uses: number
+          revoked_at: string | null
+          uses: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          max_uses: number
+          revoked_at?: string | null
+          uses?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          max_uses?: number
+          revoked_at?: string | null
+          uses?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invite_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       members: {
         Row: {
           added_at: string
@@ -992,6 +1031,7 @@ export type Database = {
         Args: { p_from: number; p_into: number }
         Returns: undefined
       }
+      redeem_invite: { Args: { p_code: string }; Returns: string }
       save_routine: { Args: { payload: Json }; Returns: string }
       save_session: { Args: { payload: Json }; Returns: undefined }
       set_rotation: { Args: { routine_ids: string[] }; Returns: undefined }

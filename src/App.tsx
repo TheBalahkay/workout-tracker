@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { SignIn } from './auth/SignIn'
+import { supabase } from './lib/supabase'
 import { useAuth, type Profile } from './auth/useAuth'
 import { buildIndex, useAppData, type Session } from './data/appData'
 import { buildInsights } from './data/insights'
@@ -40,9 +41,15 @@ export default function App() {
   if (auth.status === 'signed-out') return <SignIn error={auth.error} />
   if (!auth.profile) {
     return (
-      <p className={styles.message}>
-        Your account is signed in but has no profile. Ask Blake to check the invite list.
-      </p>
+      <div className={styles.message}>
+        <p>
+          {auth.error ??
+            `${auth.session.user.email ?? 'This account'} isn’t on the invite list yet. Ask whoever invited you for an invite link, open it, then sign in again.`}
+        </p>
+        <button type="button" className={styles.signOut} onClick={() => void supabase.auth.signOut()}>
+          Sign out
+        </button>
+      </div>
     )
   }
   return <Shell profile={auth.profile} email={auth.session.user.email ?? ''} />

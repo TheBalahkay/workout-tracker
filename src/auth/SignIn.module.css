@@ -102,3 +102,12 @@
   color: var(--accent);
   font-weight: 700;
 }
+
+.invite {
+  max-width: 340px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-weight: 600;
+}
