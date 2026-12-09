@@ -2,7 +2,7 @@
   /* The global reset zeroes margins; dialogs need auto margins to center. */
   margin: auto;
   width: min(92vw, 420px);
-  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 48px);
+  max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 48px);
   display: flex;
   flex-direction: column;
   padding: 20px;

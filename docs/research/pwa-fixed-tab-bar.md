@@ -13,3 +13,17 @@ Symptom (owner, installed iOS PWA): the fixed bottom tab bar no longer stays stu
 - Add a small viewport 'heal' after any input blur / visibility change that only runs when innerHeight is measurably below the max seen (cause 2 and 4).
 - Ask the owner which iOS version and whether it starts after typing; keep this file updated with what fixed it on device.
 
+
+## On-device evidence (owner screenshots, 2026-12-08, deployed build 71d6c97)
+- Profile page scrolled down: the tab bar sits at ~62% of the screen height with page content visible
+  below it. The achievement sheet's bottom edge sits at ~67% and its top is cut off under the status bar.
+- Both fixed layers are laid out against a box about a **keyboard height** shorter than the screen.
+  That matches cause 2 (the viewport stuck short after the keyboard), not the ~59 pt launch gap of cause 1.
+  The sheet sized itself with `100dvh`, which still reported full height, so it was taller than that box.
+- Fixes shipped:
+  - Sheets size with `%` of their fixed containing block, not `dvh`, so they always fit the box they're in.
+  - `src/lib/viewport.ts` heals when `innerHeight` is below the screen height. It checks after
+    focusout, after a `<dialog>` closes, after a scroll ends, and on resume. It skips while typing or
+    while a dialog is open, and stops retrying a height a heal couldn't change.
+- To confirm on device: if the bar still floats, note the iOS version, and whether it starts after typing
+  (a search, a comment or a set field) or after opening a sheet.

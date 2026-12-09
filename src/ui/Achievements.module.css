@@ -156,7 +156,7 @@
 .sheet {
   width: 100%;
   max-width: 480px;
-  max-height: calc(100dvh - var(--safe-top) - 24px);
+  max-height: calc(100% - var(--safe-top) - 24px);
   margin: auto auto 0;
   padding: 20px 18px calc(16px + var(--safe-bottom));
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
