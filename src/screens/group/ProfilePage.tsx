@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { buildCharacter } from '../../data/character'
+import { buildCharacter, useMyCharacter } from '../../data/character'
 import { localDate } from '../../domain/dates'
-import { StatRadar, TitleChips } from '../../ui/StatRadar'
-import { LandmarkClimbs } from '../../ui/LandmarkClimbs'
-import { totalSteps } from '../../domain/landmarks'
-import type { AppData } from '../../data/appData'
+import { isPublic } from '../../domain/achievements'
+import { StatRadar } from '../../ui/StatRadar'
+import { AchievementCatalog, AchievementSheet, Showcase } from '../../ui/Achievements'
+import { TrackCard } from '../../ui/TrackCard'
+import { TRACKS } from '../../domain/landmarks'
+import { profileDisplay, type AppData } from '../../data/appData'
 import type { GroupData } from '../../data/groupData'
 import { memberSummary, type GroupInsights } from '../../data/groupInsights'
-import { api, useApi } from '../../data/mutations'
+import { api, useApi, useShowcasePicks } from '../../data/mutations'
 import { formatNumber, plural } from '../../domain/format'
 import { BackHeader, Empty, ProgressBar, RankChip, RoutineTags, Section } from '../../ui/common'
 import ui from '../../ui/common.module.css'
@@ -28,7 +30,11 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
   const member = insights.members.find((m) => m.id === memberId)
   const summary = useMemo(() => memberSummary(group, data, memberId), [group, data, memberId])
   const [today] = useState(() => localDate())
-  const character = useMemo(() => {
+  const isMe = memberId === data.profile.id
+  const mine = useMyCharacter(data)
+  // Friends' characters use group-readable data only (no pain or recovery logs).
+  const theirs = useMemo(() => {
+    if (isMe) return null
     const p = group.profiles.find((x) => x.id === memberId)
     return buildCharacter({
       sessions: group.sessions.filter((s) => s.profile_id === memberId),
@@ -38,15 +44,33 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
       today,
       shieldWeeks: group.shields.filter((x) => x.profile_id === memberId).map((x) => x.week_start),
     })
-  }, [group, data, memberId, today])
+  }, [group, data, memberId, today, isMe])
+  const character = theirs ?? mine
+  const picks = useShowcasePicks(data)
+  const [badge, setBadge] = useState<string | null>(null)
+  const [catalog, setCatalog] = useState(false)
   const copy = useApi(api.saveRoutine)
   const queryClient = useQueryClient()
   const [copyingSplit, setCopyingSplit] = useState(false)
   const [splitCopied, setSplitCopied] = useState(false)
   const exerciseName = new Map(data.exercises.map((e) => [e.id, e.name]))
-  const isMe = memberId === data.profile.id
 
   if (!profile) return <Empty>Profile not found.</Empty>
+
+  const display = profileDisplay(isMe ? data.profile.preferences : profile.preferences)
+  const publicEarned = character.achievements.filter((a) => a.tier > 0 && isPublic(a)).length
+  const openBadge = character.achievements.find((a) => a.def.id === badge)
+  if (catalog) {
+    return (
+      <AchievementCatalog
+        states={character.achievements}
+        picked={display.showcase}
+        name={isMe ? undefined : profile.display_name}
+        pick={isMe ? picks : undefined}
+        onBack={() => setCatalog(false)}
+      />
+    )
+  }
 
   const routines = group.routines.filter((r) => r.owner_id === memberId)
   const split = routines
@@ -79,13 +103,41 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
           </div>
         </div>
         <ProgressBar value={summary.level.progress} />
-        <StatRadar stats={character.stats} />
-        <TitleChips titles={character.titles} />
         {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
         {isMe && !profile.bio && <p className={ui.muted}>Add a bio in More → Profile.</p>}
+        <Showcase
+          states={character.achievements}
+          picked={display.showcase}
+          onOpen={(s) => setBadge(s.def.id)}
+          empty={isMe ? 'Your first workout earns your first badge.' : undefined}
+        />
+        {(isMe || publicEarned > 0) && (
+          <button type="button" className={ui.linkRow} onClick={() => setCatalog(true)}>
+            {isMe ? 'Your achievements' : 'Achievements'} · {publicEarned} earned <span aria-hidden="true">›</span>
+          </button>
+        )}
+        {(display.showStats || isMe) && (
+          <>
+            {isMe && !display.showStats && <p className={ui.muted}>Stat web — hidden from friends</p>}
+            <StatRadar stats={character.stats} />
+          </>
+        )}
       </section>
 
-      <LandmarkClimbs steps={totalSteps(group.sessions.filter((s) => s.profile_id === memberId))} />
+      {(display.showTracks || isMe) &&
+        TRACKS.map((t) => (
+          <TrackCard
+            key={t.id}
+            track={t}
+            sessions={group.sessions.filter((s) => s.profile_id === memberId)}
+            achievements={character.achievements}
+            onOpen={(s) => setBadge(s.def.id)}
+            note={isMe && !display.showTracks ? 'hidden from friends' : undefined}
+          />
+        ))}
+      {openBadge && (
+        <AchievementSheet state={openBadge} onClose={() => setBadge(null)} pick={isMe ? picks : undefined} />
+      )}
 
       {showSplit && (
         <Section title={isMe && !profile.show_split ? 'Current split (hidden from friends)' : 'Current split'}>

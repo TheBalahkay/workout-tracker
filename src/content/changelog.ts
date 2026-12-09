@@ -9,6 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 10,
+    date: '2026-12-08',
+    title: 'Achievements',
+    items: [
+      'Titles and landmark climbs are now achievements with tiers — Progress → Achievements shows them all.',
+      'Tap any badge to see what it means, how each tier is earned, the date you earned it and how close the next tier is.',
+      'Pin up to 3 badges to the showcase on your profile. Until you pin, friends see your latest.',
+      'More → Profile: choose whether friends see your stat web and activity tracks.',
+      'Your level now reads the same on your profile as on Progress.',
+    ],
+  },
+  {
     id: 9,
     date: '2026-12-08',
     title: 'Landmark climbs',

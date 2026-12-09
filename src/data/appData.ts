@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
+import type { Json } from '../lib/database.types'
 import { resolveExercise } from '../domain/config'
 import type { ExerciseConfig, ExerciseLog } from '../domain/types'
 import { muscleWeights, type MuscleWeights } from '../domain/muscles'
@@ -108,6 +109,33 @@ export type RehabTrack = AppData['rehabTracks'][number]
 export function volumeSettings(data: AppData): VolumeSettings {
   const prefs = (data.profile.preferences ?? {}) as { volume?: Partial<VolumeSettings> }
   return { ...DEFAULT_VOLUME_SETTINGS, ...prefs.volume }
+}
+
+/** What a profile shows friends (stored in `profiles.preferences`, which the group can read). */
+export interface ProfileDisplay {
+  /** Achievement ids picked for the showcase; empty = your latest three. */
+  showcase: string[]
+  showStats: boolean
+  showTracks: boolean
+}
+
+export function profileDisplay(preferences: unknown): ProfileDisplay {
+  const p = (preferences ?? {}) as { showcase?: string[]; profile?: { showStats?: boolean; showTracks?: boolean } }
+  return {
+    showcase: Array.isArray(p.showcase) ? p.showcase : [],
+    showStats: p.profile?.showStats ?? true,
+    showTracks: p.profile?.showTracks ?? true,
+  }
+}
+
+/** `preferences` with the display settings merged in (other preference keys are kept). */
+export function withProfileDisplay(
+  preferences: unknown,
+  patch: Partial<ProfileDisplay>,
+): { [key: string]: Json | undefined } {
+  const prefs = (preferences ?? {}) as { [key: string]: Json | undefined }
+  const next = { ...profileDisplay(prefs), ...patch }
+  return { ...prefs, showcase: next.showcase, profile: { showStats: next.showStats, showTracks: next.showTracks } }
 }
 
 const cacheKey = (profileId: string) => `iron.appData.v5.${profileId}`

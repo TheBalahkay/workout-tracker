@@ -1,52 +1,93 @@
-// Real-world climbs for cumulative stair-climber steps. Step counts researched 2026-12-08
-// (organizer / official sources where possible); see AGENTS.md → Research.
+// Activity tracks turn a lifetime cardio total into real-world landmarks. Each track measures one
+// logged quantity (stair-climber steps today; rowing metres or run/walk miles can be added as new
+// tracks). Step counts researched 2026-12-08 (organizer / official sources where possible); see
+// AGENTS.md → Research.
 export interface Landmark {
   id: string
   name: string
-  steps: number
+  /** Size of the landmark in the track's unit (steps, metres, …). */
+  amount: number
   note: string
 }
 
-export const LANDMARKS: Landmark[] = [
-  { id: 'liberty', name: 'Statue of Liberty', steps: 377, note: 'to the crown' },
-  { id: 'eiffel', name: 'Eiffel Tower', steps: 674, note: 'to the 2nd floor, the public stairs' },
-  { id: 'empire', name: 'Empire State Building', steps: 1576, note: '86 floors, the Run-Up course' },
-  { id: 'cn', name: 'CN Tower', steps: 1776, note: 'to the main deck' },
-  { id: 'willis', name: 'Willis Tower', steps: 2149, note: '105 flights, SkyRise Chicago' },
-  { id: 'manitou', name: 'Manitou Incline', steps: 2744, note: '~2,000 ft of gain' },
-  { id: 'burj', name: 'Burj Khalifa', steps: 2909, note: 'to floor 160' },
-]
+interface LoggedSet {
+  steps?: number | null
+  distance_m?: number | null
+}
 
-export interface ClimbProgress {
-  totalSteps: number
-  /** Each landmark with how many full times it has been climbed. */
+export interface ActivityTrack {
+  id: string
+  /** Card title, e.g. "Landmark climbs". */
+  name: string
+  /** Plural unit shown to the lifter, e.g. "steps". */
+  unit: string
+  /** "climb" → "climbs its 377 steps"; "row" → "rows its 2,000 m". */
+  verb: string
+  /** How much of this track one logged set contributes. */
+  measure: (set: LoggedSet) => number
+  /** Smallest first. */
+  landmarks: Landmark[]
+}
+
+export const STAIRS: ActivityTrack = {
+  id: 'stairs',
+  name: 'Landmark climbs',
+  unit: 'steps',
+  verb: 'climb',
+  measure: (s) => s.steps ?? 0,
+  landmarks: [
+    { id: 'liberty', name: 'Statue of Liberty', amount: 377, note: 'to the crown' },
+    { id: 'eiffel', name: 'Eiffel Tower', amount: 674, note: 'to the 2nd floor, the public stairs' },
+    { id: 'empire', name: 'Empire State Building', amount: 1576, note: '86 floors, the Run-Up course' },
+    { id: 'cn', name: 'CN Tower', amount: 1776, note: 'to the main deck' },
+    { id: 'willis', name: 'Willis Tower', amount: 2149, note: '105 flights, SkyRise Chicago' },
+    { id: 'manitou', name: 'Manitou Incline', amount: 2744, note: '~2,000 ft of gain' },
+    { id: 'burj', name: 'Burj Khalifa', amount: 2909, note: 'to floor 160' },
+  ],
+}
+
+export const TRACKS: ActivityTrack[] = [STAIRS]
+
+export interface TrackProgress {
+  total: number
+  /** Each landmark with how many full times it has been completed. */
   conquered: { landmark: Landmark; times: number }[]
-  next: { landmark: Landmark; remaining: number; progress: number } | null
+  next: { landmark: Landmark; remaining: number; progress: number }
 }
 
-/** Landmarks fully climbed with your lifetime steps, and the next one to chase. */
-export function climbProgress(totalSteps: number): ClimbProgress {
-  const conquered = LANDMARKS.filter((l) => totalSteps >= l.steps).map((l) => ({
-    landmark: l,
-    times: Math.floor(totalSteps / l.steps),
-  }))
-  const target = LANDMARKS.find((l) => totalSteps < l.steps)
-  // Past the tallest one, chase the next full lap of it.
-  const lap = LANDMARKS[LANDMARKS.length - 1]
+/** Landmarks fully completed with a lifetime total, and the next one to chase. */
+export function trackProgress(track: ActivityTrack, total: number): TrackProgress {
+  const conquered = track.landmarks
+    .filter((l) => total >= l.amount)
+    .map((l) => ({ landmark: l, times: Math.floor(total / l.amount) }))
+  const target = track.landmarks.find((l) => total < l.amount)
+  // Past the biggest one, chase the next full lap of it.
+  const lap = track.landmarks[track.landmarks.length - 1]
   const next = target
-    ? { landmark: target, remaining: target.steps - totalSteps, progress: totalSteps / target.steps }
-    : {
-        landmark: lap,
-        remaining: lap.steps - (totalSteps % lap.steps),
-        progress: (totalSteps % lap.steps) / lap.steps,
-      }
-  return { totalSteps, conquered, next: totalSteps > 0 ? next : { ...next, progress: 0 } }
+    ? { landmark: target, remaining: target.amount - total, progress: total / target.amount }
+    : { landmark: lap, remaining: lap.amount - (total % lap.amount), progress: (total % lap.amount) / lap.amount }
+  return { total, conquered, next }
 }
 
-/** Lifetime stair-climber steps from sessions (only entries that logged steps). */
-export function totalSteps(sessions: { session_exercises: { sets: { steps?: number | null }[] }[] }[]): number {
+type TrackSession = { performed_on?: string; session_exercises: { sets: LoggedSet[] }[] }
+
+/** Lifetime total for a track (only entries that logged its quantity). */
+export function trackTotal(track: ActivityTrack, sessions: TrackSession[]): number {
   return sessions.reduce(
-    (n, s) => n + s.session_exercises.reduce((m, se) => m + se.sets.reduce((k, x) => k + (x.steps ?? 0), 0), 0),
+    (n, s) => n + s.session_exercises.reduce((m, se) => m + se.sets.reduce((k, x) => k + track.measure(x), 0), 0),
     0,
   )
+}
+
+/** Running lifetime total by date, oldest first (for dating landmark achievements). */
+export function trackSeries(track: ActivityTrack, sessions: TrackSession[]): { date: string; value: number }[] {
+  let total = 0
+  return [...sessions]
+    .sort((a, b) => (a.performed_on ?? '').localeCompare(b.performed_on ?? ''))
+    .flatMap((s) => {
+      const add = trackTotal(track, [s])
+      if (add <= 0) return []
+      total += add
+      return [{ date: s.performed_on ?? '', value: total }]
+    })
 }

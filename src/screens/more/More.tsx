@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { AppData, AppIndex } from '../../data/appData'
+import { profileDisplay, withProfileDisplay, type AppData, type AppIndex } from '../../data/appData'
 import { api, useApi } from '../../data/mutations'
 import { supabase } from '../../lib/supabase'
 import { BackHeader, Section, WipBadge } from '../../ui/common'
@@ -120,6 +120,9 @@ function Profile({ data, email, onBack }: { data: AppData; email: string; onBack
   const [birthYear, setBirthYear] = useState(p.birth_year?.toString() ?? '')
   const [bio, setBio] = useState(p.bio ?? '')
   const [showSplit, setShowSplit] = useState(p.show_split)
+  const display = profileDisplay(p.preferences)
+  const [showStats, setShowStats] = useState(display.showStats)
+  const [showTracks, setShowTracks] = useState(display.showTracks)
   const save = useApi(api.updateProfile)
 
   return (
@@ -140,10 +143,22 @@ function Profile({ data, email, onBack }: { data: AppData; email: string; onBack
             onChange={(e) => setBio(e.target.value)}
           />
         </label>
-        <label className={styles.check}>
-          <input type="checkbox" checked={showSplit} onChange={(e) => setShowSplit(e.target.checked)} />
-          Show my current split on my profile
-        </label>
+        <fieldset className={styles.fieldset}>
+          <legend className={ui.label}>Friends can see on my profile</legend>
+          <label className={styles.check}>
+            <input type="checkbox" checked={showSplit} onChange={(e) => setShowSplit(e.target.checked)} />
+            My current split
+          </label>
+          <label className={styles.check}>
+            <input type="checkbox" checked={showStats} onChange={(e) => setShowStats(e.target.checked)} />
+            My stat web (Push / Pull / Legs / Core / Engine / Consistency)
+          </label>
+          <label className={styles.check}>
+            <input type="checkbox" checked={showTracks} onChange={(e) => setShowTracks(e.target.checked)} />
+            My activity tracks (landmark climbs)
+          </label>
+          <p className={ui.muted}>Showcased achievements are picked in Progress → Achievements.</p>
+        </fieldset>
         <label className={ui.label}>
           Sex (for strength standards and BMR)
           <select className={ui.select} value={sex} onChange={(e) => setSex(e.target.value)}>
@@ -185,6 +200,7 @@ function Profile({ data, email, onBack }: { data: AppData; email: string; onBack
                   display_name: name.trim(),
                   bio: bio.trim() || null,
                   show_split: showSplit,
+                  preferences: withProfileDisplay(p.preferences, { showStats, showTracks }),
                   sex: sex === 'male' || sex === 'female' ? sex : null,
                   height_in: height ? Number(height) : null,
                   birth_year: birthYear ? Number(birthYear) : null,

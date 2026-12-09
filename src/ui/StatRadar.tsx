@@ -1,4 +1,4 @@
-import type { StatId, Title } from '../domain/game'
+import type { StatId } from '../domain/game'
 import styles from './StatRadar.module.css'
 
 const AXES: { id: StatId; label: string }[] = [
@@ -46,20 +46,6 @@ export function StatRadar({ stats }: { stats: Record<StatId, number> }) {
           </div>
         ))}
       </dl>
-    </div>
-  )
-}
-
-export function TitleChips({ titles, empty }: { titles: Title[]; empty?: string }) {
-  if (!titles.length) return empty ? <p className={styles.empty}>{empty}</p> : null
-  return (
-    <div className={styles.titles}>
-      {titles.map((t) => (
-        <span key={t.id} className={styles.title} title={t.description}>
-          {t.title}
-          {t.private && ' · private'}
-        </span>
-      ))}
     </div>
   )
 }

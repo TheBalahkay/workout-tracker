@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react'
-import { volumeSettings, type AppData, type AppIndex } from '../../data/appData'
+import { useState } from 'react'
+import type { AppData, AppIndex } from '../../data/appData'
 import type { ExerciseInsight, Insights } from '../../data/insights'
+import { useShowcasePicks, type ShowcasePicks } from '../../data/mutations'
 import { formatDuration, formatNumber, plural } from '../../domain/format'
 import { WEEKLY_MUSCLE_CAP, XP2 } from '../../domain/game'
-import { localDate } from '../../domain/dates'
-import { buildCharacter } from '../../data/character'
-import { useGroupData } from '../../data/groupData'
-import { StatRadar, TitleChips } from '../../ui/StatRadar'
-import { LandmarkClimbs } from '../../ui/LandmarkClimbs'
-import { totalSteps } from '../../domain/landmarks'
+import type { AchievementState } from '../../domain/achievements'
+import { useMyCharacter, type Character } from '../../data/character'
+import { StatRadar } from '../../ui/StatRadar'
+import { AchievementCatalog, AchievementSheet, Showcase } from '../../ui/Achievements'
+import { TrackCard } from '../../ui/TrackCard'
+import { TRACKS } from '../../domain/landmarks'
 import { Empty, ProgressBar, RankChip, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { Sparkline } from '../../ui/Sparkline'
@@ -35,16 +36,41 @@ interface Props {
 export default function Progress({ data, index, insights }: Props) {
   const [view, setView] = useState<View>('lifts')
   const [exerciseId, setExerciseId] = useState<number | null>(null)
+  const [catalog, setCatalog] = useState(false)
+  const character = useMyCharacter(data)
+  const picks = useShowcasePicks(data)
 
   const selected = insights.exercises.find((e) => e.config.id === exerciseId)
   if (selected) {
     return <ExerciseDetail insight={selected} insights={insights} onBack={() => setExerciseId(null)} />
   }
+  if (catalog) {
+    return (
+      <AchievementCatalog
+        states={character.achievements}
+        picked={picks.picked}
+        pick={picks}
+        onBack={() => setCatalog(false)}
+      />
+    )
+  }
 
   return (
     <div>
       <Segmented options={VIEWS} value={view} onChange={setView} />
-      {view === 'lifts' && <Lifts data={data} insights={insights} onOpen={setExerciseId} />}
+      {view === 'lifts' && (
+        <Lifts
+          data={data}
+          insights={insights}
+          character={character}
+          picks={picks}
+          onOpen={setExerciseId}
+          onCatalog={() => {
+            setCatalog(true)
+            window.scrollTo({ top: 0 })
+          }}
+        />
+      )}
       {view === 'muscles' && <Muscles data={data} index={index} insights={insights} />}
       {view === 'body' && <Body data={data} />}
       {view === 'standards' && <Standards data={data} index={index} insights={insights} onOpen={setExerciseId} />}
@@ -52,30 +78,24 @@ export default function Progress({ data, index, insights }: Props) {
   )
 }
 
-function PlayerCard({ data, insights }: { data: AppData; insights: Insights }) {
+type Picks = ShowcasePicks
+
+function PlayerCard({
+  insights,
+  character,
+  picks,
+  onBadge,
+  onCatalog,
+}: {
+  insights: Insights
+  character: Character
+  picks: Picks
+  onBadge: (s: AchievementState) => void
+  onCatalog: () => void
+}) {
   const { xp } = insights
   const [showRules, setShowRules] = useState(false)
-  const group = useGroupData()
-  const [today] = useState(() => localDate())
-  const character = useMemo(() => {
-    const painDays = new Map<number, Set<string>>()
-    for (const l of data.painLogs) {
-      if (l.rating < 3) continue
-      painDays.set(l.exercise_id, (painDays.get(l.exercise_id) ?? new Set()).add(l.logged_on))
-    }
-    const lastStep = new Map(data.rehabTracks.map((t) => [t.id, t.steps.length - 1]))
-    return buildCharacter({
-      sessions: data.sessions,
-      exercises: data.exercises,
-      sex: insights.sex,
-      bodyWeight: insights.bodyWeight,
-      today,
-      shieldWeeks: (group.data?.shields ?? []).filter((s) => s.profile_id === data.profile.id).map((s) => s.week_start),
-      mvd: volumeSettings(data).mvd,
-      painDays: (id) => painDays.get(id) ?? new Set(),
-      finishedRehab: data.rehabLogs.some((l) => l.completed && l.step_index === lastStep.get(l.track_id)),
-    })
-  }, [data, insights, group.data, today])
+  const earned = character.achievements.filter((a) => a.tier > 0).length
   const b = insights.xpBreakdown
   return (
     <section className={styles.player}>
@@ -105,7 +125,15 @@ function PlayerCard({ data, insights }: { data: AppData; insights: Insights }) {
         <Stat value={`${formatNumber(Math.round(insights.totalVolume / 1000))}k`} label="lbs moved" />
       </div>
       <StatRadar stats={character.stats} />
-      <TitleChips titles={character.titles} empty="Titles unlock as you train — streaks, PRs, balanced weeks." />
+      <Showcase
+        states={character.achievements}
+        picked={picks.picked}
+        onOpen={onBadge}
+        empty="Achievements unlock as you train — your first workout earns one."
+      />
+      <button type="button" className={ui.linkRow} onClick={onCatalog}>
+        Achievements · {earned} of {character.achievements.length} <span aria-hidden="true">›</span>
+      </button>
     </section>
   )
 }
@@ -135,8 +163,24 @@ function sparkValues(e: ExerciseInsight): number[] {
   return eligible.map((t) => t.bests.e1rm)
 }
 
-function Lifts({ data, insights, onOpen }: { data: AppData; insights: Insights; onOpen: (id: number) => void }) {
+function Lifts({
+  data,
+  insights,
+  character,
+  picks,
+  onOpen,
+  onCatalog,
+}: {
+  data: AppData
+  insights: Insights
+  character: Character
+  picks: Picks
+  onOpen: (id: number) => void
+  onCatalog: () => void
+}) {
   const [query, setQuery] = useState('')
+  const [badge, setBadge] = useState<string | null>(null)
+  const openBadge = character.achievements.find((a) => a.def.id === badge)
   const q = query.trim().toLowerCase()
   const list = insights.exercises.filter(
     (e) =>
@@ -149,8 +193,23 @@ function Lifts({ data, insights, onOpen }: { data: AppData; insights: Insights; 
 
   return (
     <>
-      <PlayerCard data={data} insights={insights} />
-      <LandmarkClimbs steps={totalSteps(data.sessions)} />
+      <PlayerCard
+        insights={insights}
+        character={character}
+        picks={picks}
+        onBadge={(s) => setBadge(s.def.id)}
+        onCatalog={onCatalog}
+      />
+      {TRACKS.map((t) => (
+        <TrackCard
+          key={t.id}
+          track={t}
+          sessions={data.sessions}
+          achievements={character.achievements}
+          onOpen={(s) => setBadge(s.def.id)}
+        />
+      ))}
+      {openBadge && <AchievementSheet state={openBadge} onClose={() => setBadge(null)} pick={picks} />}
 
       {recentPrs.length > 0 && (
         <Section title="Latest PRs">

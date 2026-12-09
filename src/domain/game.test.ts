@@ -5,7 +5,7 @@ import {
   computeStats,
   computeXp,
   ghostBest,
-  isFormPurist,
+  formRuns,
   isWorkingSet,
   WEEKLY_MUSCLE_CAP,
 } from './game'
@@ -121,10 +121,12 @@ describe('rivals, purists and shields', () => {
     ).toBe(175)
   })
 
-  it('needs 3 pain-free target-hit sessions in a row', () => {
+  it('counts pain-free target-hit sessions in a row', () => {
     const logs = new Map([[1, ['01', '03', '05'].map((d) => ({ performedOn: `2026-12-${d}`, hitTarget: true }))]])
-    expect(isFormPurist(logs, () => new Set())).toBe(true)
-    expect(isFormPurist(logs, () => new Set(['2026-12-03']))).toBe(false)
+    const longest = (pain: string[]) => Math.max(0, ...formRuns(logs, () => new Set(pain)).map((p) => p.value))
+    expect(longest([])).toBe(3)
+    expect(formRuns(logs, () => new Set()).at(-1)).toEqual({ date: '2026-12-05', value: 3 })
+    expect(longest(['2026-12-03'])).toBe(1)
   })
 
   it('allows a shield after 2 rehab days, at most twice in 8 weeks', () => {

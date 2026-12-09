@@ -128,70 +128,25 @@ export function computeStats(input: {
   return out
 }
 
-// ── Titles ──────────────────────────────────────────────────────────────────
-export interface Title {
-  id: string
-  title: string
-  description: string
-  /** Earned from private data (rehab/pain) — only ever shown to the owner. */
-  private?: boolean
-}
-
-export const TITLES: Title[] = [
-  { id: 'first-rep', title: 'First Rep', description: 'Logged your first workout' },
-  { id: 'iron-streak', title: 'Iron Streak', description: 'A 4-week streak' },
-  { id: 'iron-will', title: 'Iron Will', description: 'A 12-week streak' },
-  { id: 'pr-machine', title: 'PR Machine', description: '25 PRs' },
-  { id: 'centurion', title: 'Centurion', description: '100 workouts' },
-  { id: 'balanced', title: 'Balanced', description: 'Every major muscle group hit the weekly minimum in one week' },
-  { id: 'elite', title: 'Elite', description: 'An Elite-rank lift' },
-  { id: 'form-purist', title: 'Form Purist', description: 'Hit every target on a lift 3 sessions running, pain-free' },
-  {
-    id: 'comeback-kid',
-    title: 'Comeback Kid',
-    description: 'Reached the final step of a recovery path',
-    private: true,
-  },
-]
-
-export function earnedTitles(input: {
-  workouts: number
-  longestStreak: number
-  prs: number
-  balancedWeek: boolean
-  hasElite: boolean
-  formPurist: boolean
-  finishedRehab: boolean
-}): Title[] {
-  const has: Record<string, boolean> = {
-    'first-rep': input.workouts >= 1,
-    'iron-streak': input.longestStreak >= 4,
-    'iron-will': input.longestStreak >= 12,
-    'pr-machine': input.prs >= 25,
-    centurion: input.workouts >= 100,
-    balanced: input.balancedWeek,
-    elite: input.hasElite,
-    'form-purist': input.formPurist,
-    'comeback-kid': input.finishedRehab,
-  }
-  return TITLES.filter((t) => has[t.id])
-}
-
-/** Any lift where the last 3 sessions all hit target with no pain logged. */
-export function isFormPurist(
+// ── Form runs ───────────────────────────────────────────────────────────────
+/**
+ * Runs of consecutive sessions on one lift where every set hit target with no pain logged, as
+ * dated run lengths (one point per session that extended a run; feed to a running max).
+ */
+export function formRuns(
   logsByExercise: Map<number, { performedOn: string; hitTarget: boolean }[]>,
   painDays: (exerciseId: number) => Set<string>,
-): boolean {
+): { date: string; value: number }[] {
+  const out: { date: string; value: number }[] = []
   for (const [id, logs] of logsByExercise) {
-    const sorted = [...logs].sort((a, b) => a.performedOn.localeCompare(b.performedOn))
     const pain = painDays(id)
     let run = 0
-    for (const l of sorted) {
+    for (const l of [...logs].sort((a, b) => a.performedOn.localeCompare(b.performedOn))) {
       run = l.hitTarget && !pain.has(l.performedOn) ? run + 1 : 0
-      if (run >= 3) return true
+      if (run > 0) out.push({ date: l.performedOn, value: run })
     }
   }
-  return false
+  return out
 }
 
 // ── Boss raid ───────────────────────────────────────────────────────────────

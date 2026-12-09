@@ -147,8 +147,18 @@ Build order — cheapest wins first:
 Game mechanics (built, `src/domain/game.ts`, all derived from logged data):
 - XP v2: only working sets count (3+ reps at ≥40% of your best weight for that lift; timed/bw OK),
   ×2 when every set on a lift hits target, capped at 20 sets per primary muscle per week.
-- RPG stats (Push/Pull/Legs/Core/Consistency, 0–100) and titles via `src/data/character.ts`;
-  titles earned from private data (e.g. Comeback Kid from rehab) are only shown to the owner.
+- RPG stats (Push/Pull/Legs/Core/Consistency, 0–100) and achievements via `src/data/character.ts`
+  (`useMyCharacter` for the signed-in user everywhere; `buildCharacter` without `private` for friends).
+- Achievements (`src/domain/achievements.ts`, v3 step 1): one catalog; each achievement is a single
+  growing number (`Point[]` series → `evaluate()`) with fixed tiers or an open-ended `repeat` ladder
+  (landmark laps ×N). Tiers are dated from history; `explain`/`howEarned`/`next.toGo` power the
+  explainer sheet (`src/ui/Achievements.tsx`). `private` ones (Comeback Kid, from Recovery) only exist
+  when built with owner inputs and can never be showcased. Showcase = `preferences.showcase` (pinned
+  ids, max 3) first, then latest earned (one per category) fill open slots. Profile display settings
+  live in `preferences.profile` (`showStats`, `showTracks`) + the `show_split` column; read them via
+  `profileDisplay()` and write with `withProfileDisplay()` (keeps other preference keys).
+- Activity tracks (`src/domain/landmarks.ts`): `ActivityTrack` = unit + verb + `measure(set)` +
+  landmarks; `TRACKS` drives `TrackCard` and landmark achievements. Add rowing/run tracks there.
 - Weekly boss raid in Group (HP = 30 × members active in the last 4 weeks; 1 damage per working
   set, 2 on a target-hit lift). Ghost rival = `profiles.preferences.rival`; shown on workout cards.
 - Recovery shields (`streak_shields`, group-readable): a week that neither breaks nor extends a
@@ -162,7 +172,7 @@ Themes: `data-theme` on <html> (iron/ember/ocean/grape/light) via `applyTheme()`
 Use `var(--accent)` / `color-mix(...)` for accent tints, never hard-coded lime.
 Later / maybe a companion app: pixel avatar, quests.
 
-## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; nothing built yet)
+## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; step 1 done 2026-12-08)
 
 Why: features were added one request at a time and feel bolted on. Principles the owner wants:
 1. **You vs. you first** — progress is framed against your own past, not others.
@@ -171,10 +181,17 @@ Why: features were added one request at a time and feel bolted on. Principles th
 3. **Recognition costs one tap** (Strava kudos pattern); anything more is a deliberate second step.
 4. **Everything is explainable** — every badge/stat/tag has an "i" sheet (what it means, how earned).
 5. **One home per concept.**
-Research notes: `archive/research-social-2026-12-08.md`, `archive/research-crews-2026-12-08.md`.
+Research notes: `archive/research-social-2026-12-08.md`, `archive/research-crews-2026-12-08.md`,
+`archive/research-achievements-2026-12-08.md`.
+
+Screenshots without signing in: `archive/preview.html` (local only) is a 390×844 phone frame around
+`archive/app.html`, which fakes auth + Supabase with `archive/preview-fixture.json` (adds a stair
+session, sex = male; writes to `profiles` are applied in memory). With `npm run dev` running, open
+`http://localhost:5173/workout-tracker/archive/preview.html` in the cmux browser. The fixture is
+from 2026-09, so streak/consistency read 0.
 
 Build order (owner approved; do one step per session, screenshot before/after each screen):
-1. **Achievements system** — catalog with description, how earned, date, next-tier progress; user
+1. ~~**Achievements system**~~ (DONE) — catalog with description, how earned, date, next-tier progress; user
    picks up to **3** to showcase on their profile; tapping any badge opens an explainer (e.g.
    "Statue of Liberty ×5 = your 2,015 lifetime steps climb its 377 steps five times"). Current
    `TITLES` (src/domain/game.ts) and landmark climbs fold into it. Profile display settings: show/hide
@@ -184,6 +201,8 @@ Build order (owner approved; do one step per session, screenshot before/after ea
    (routines & split, exercise library, Recovery) / Learn (Learn, resources, coach) / App (what's
    new, feedback, invites[admin], sign out). Group split into sub-tabs **Feed / Crew / Progress**.
    Move level card + stat web from Progress to the profile ("Me"); Progress keeps a slim level bar.
+   The achievements catalog currently opens from Progress (player card) and your Group profile —
+   move its entry point to Me, and update the "picked in Progress → Achievements" hint in More → Profile.
    Rename rehab surfaces consistently to **Recovery**; WIP badge only inside Recovery.
 3. **Positive-first changes** — remove ghost rival (`preferences.rival`, `ghostBest`, RivalPicker)
    and replace with **"Past you"**: each workout card shows your own best from ~4 weeks ago with

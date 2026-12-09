@@ -53,3 +53,29 @@ export function computeStreak(sessionDates: string[], today: string, shieldedWee
   const needed = Math.max(0, STREAK_MIN_SESSIONS - thisWeek)
   return { current, longest, thisWeek, needed, daysLeft, atRisk: needed > 0 && needed > daysLeft }
 }
+
+/**
+ * Longest streak so far, dated by the training day that made each week count (oldest first).
+ * Same rules as `computeStreak().longest`, so the last value always matches it.
+ */
+export function streakSeries(sessionDates: string[], shieldedWeeks: string[] = []): { date: string; value: number }[] {
+  const shielded = new Set(shieldedWeeks)
+  const days = new Map<string, string[]>()
+  for (const d of [...new Set(sessionDates)].sort()) days.set(weekStart(d), [...(days.get(weekStart(d)) ?? []), d])
+  const out: { date: string; value: number }[] = []
+  let longest = 0
+  let run = 0
+  let prev: string | null = null
+  for (const wk of [...new Set([...days.keys(), ...shielded])].sort()) {
+    const consecutive = prev !== null && daysBetween(prev, wk) === 7
+    const qualifyingDay = days.get(wk)?.[STREAK_MIN_SESSIONS - 1]
+    prev = wk
+    if (!qualifyingDay) {
+      if (!shielded.has(wk) || !consecutive) run = 0
+      continue
+    }
+    run = consecutive ? run + 1 : 1
+    if (run > longest) out.push({ date: qualifyingDay, value: (longest = run) })
+  }
+  return out
+}

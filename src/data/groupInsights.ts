@@ -1,7 +1,10 @@
 import { resolveExercise } from '../domain/config'
 import { addDays, localDate, weekStart } from '../domain/dates'
 import { standingFor, type Sex, type Standing } from '../domain/standards'
-import { totalXp, xpStanding, type XpStanding } from '../domain/xp'
+import { xpStanding, type XpStanding } from '../domain/xp'
+import { computeXp } from '../domain/game'
+import { muscleWeights } from '../domain/muscles'
+import { groupGameData } from './groupGame'
 import { prTimeline, type PR } from '../domain/prs'
 import { computeStreak, type Streak } from '../domain/streak'
 import type { ExerciseLog } from '../domain/types'
@@ -168,15 +171,17 @@ export function memberSummary(group: GroupData, data: AppData, memberId: string)
   }
   lifts.sort((a, b) => (b.standing?.level ?? -2) - (a.standing?.level ?? -2) || b.e1rm - a.e1rm)
 
-  const sets = sessions.reduce((n, s) => n + s.session_exercises.reduce((m, se) => m + se.sets.length, 0), 0)
   const perWeek = new Map<string, Set<string>>()
   for (const s of sessions) {
     const wk = weekStart(s.performed_on)
     perWeek.set(wk, (perWeek.get(wk) ?? new Set()).add(s.performed_on))
   }
   const streakWeeks = [...perWeek.values()].filter((d) => d.size >= 2).length
+  // Same XP rules as your own Progress level, so a level reads the same everywhere.
+  const logs = groupGameData({ ...group, sessions }, data).sessions.flatMap((s) => s.logs)
+  const weightsFor = (id: number) => (exercises.has(id) ? muscleWeights(exercises.get(id)!) : {})
   return {
-    level: xpStanding(totalXp({ sets, workouts: sessions.length, prs, streakWeeks })),
+    level: xpStanding(computeXp(logs, weightsFor, sessions.length, prs, streakWeeks).total),
     workouts: sessions.length,
     prs,
     topLifts: lifts.slice(0, 6),

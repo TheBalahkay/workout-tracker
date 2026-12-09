@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Json, TablesInsert, TablesUpdate } from '../lib/database.types'
+import { MAX_SHOWCASE } from '../domain/achievements'
+import { profileDisplay, withProfileDisplay, type AppData } from './appData'
 
 async function check<T extends { error: unknown }>(promise: PromiseLike<T>): Promise<T> {
   const result = await promise
@@ -113,6 +115,18 @@ export const api = {
     )
   },
 }
+
+/** Which badges are showcased on the signed-in user's profile, and a one-tap pin/unpin. */
+export function useShowcasePicks(data: AppData) {
+  const save = useApi(api.updateProfile)
+  const picked = profileDisplay(data.profile.preferences).showcase
+  const toggle = (id: string) => {
+    const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id].slice(0, MAX_SHOWCASE)
+    save.mutate([data.profile.id, { preferences: withProfileDisplay(data.profile.preferences, { showcase: next }) }])
+  }
+  return { picked, toggle, saving: save.isPending }
+}
+export type ShowcasePicks = ReturnType<typeof useShowcasePicks>
 
 /** Wraps an api call so every success refreshes the user's data (and the group view). */
 export function useApi<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {

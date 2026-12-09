@@ -283,3 +283,22 @@
   flex-wrap: wrap;
   gap: 4px;
 }
+
+/* A full-width "go to page" row inside a card, e.g. "Achievements · 9 of 21 ›". */
+.linkRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-input);
+  font-weight: 700;
+  text-align: left;
+}
+
+.linkRow span {
+  color: var(--accent);
+  font-size: 22px;
+}
