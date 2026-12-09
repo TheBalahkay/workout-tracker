@@ -17,7 +17,8 @@ export function Invites({ data, onBack }: { data: AppData; onBack: () => void })
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const message = `Join me on Iron, my workout tracker: ${APP_LINK}\nTap “Continue with Google” and sign in with ${email.trim() || 'the Google account I invited'}.`
+  const who = email.trim() || 'the email I invited'
+  const message = `Join me on Iron, my workout tracker: ${APP_LINK}\nSign in with ${who}: tap “Continue with Google” if it’s a Google account, or type it in and tap “Email me a sign-in code”.`
 
   async function invite() {
     const value = email.trim().toLowerCase()
@@ -41,8 +42,8 @@ export function Invites({ data, onBack }: { data: AppData; onBack: () => void })
     <div>
       <BackHeader title="Invite friends" onBack={onBack} />
       <p className={styles.hint}>
-        Iron is invite-only. Add a friend’s Google email here, then send them the link — they sign in with that Google
-        account and they’re in. Anyone not on the list is turned away at sign-in.
+        Iron is invite-only. Add a friend’s email here, then send them the link. They sign in with Google (if it’s a
+        Google account) or with a code emailed to that address. Anyone not on the list is turned away at sign-in.
       </p>
 
       <Section title="Invite">
@@ -53,7 +54,7 @@ export function Invites({ data, onBack }: { data: AppData; onBack: () => void })
             inputMode="email"
             autoCapitalize="none"
             autoCorrect="off"
-            placeholder="friend@gmail.com"
+            placeholder="friend@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />

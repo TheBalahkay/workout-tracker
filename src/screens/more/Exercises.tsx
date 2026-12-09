@@ -1,8 +1,21 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { activeExercises, type AppData, type AppIndex } from '../../data/appData'
-import { api } from '../../data/mutations'
-import { BackHeader, Empty, Section } from '../../ui/common'
+import { activeExercises, myExercises, type AppData, type AppIndex } from '../../data/appData'
+import { useGroupData } from '../../data/groupData'
+import { api, useApi } from '../../data/mutations'
+import { localDate } from '../../domain/dates'
+import {
+  cleanVideoUrl,
+  duplicateKey,
+  findDuplicates,
+  isNewFromOthers,
+  REASON_LABEL,
+  similarTo,
+  youTubeId,
+  type LibraryExercise,
+} from '../../domain/exerciseLibrary'
+import { plural } from '../../domain/format'
+import { BackHeader, Empty, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { MUSCLES, muscleGroupsFromWeights, muscleWeights, type MuscleWeights } from '../../domain/muscles'
 import { Stepper } from '../../ui/Stepper'
@@ -39,9 +52,27 @@ interface Props {
   onBack: () => void
 }
 
+const SCOPES = [
+  { id: 'mine', label: 'Mine' },
+  { id: 'everyone', label: 'Everyone’s' },
+] as const
+type Scope = (typeof SCOPES)[number]['id']
+
 export function Exercises({ data, index, onBack }: Props) {
   const [editing, setEditing] = useState<Exercise | 'new' | null>(null)
+  const [dupes, setDupes] = useState(false)
   const [query, setQuery] = useState('')
+  const mine = useMemo(() => myExercises(data), [data])
+  // Your own list by default; friends' one-offs stay one tap away (and always show up in search).
+  const [scope, setScope] = useState<Scope>(() => (mine.size > 0 ? 'mine' : 'everyone'))
+  const [today] = useState(() => localDate())
+  // Re-read when coming back from the review screen, which may have dismissed some pairs.
+  const duplicates = useMemo(
+    () => (data.profile.is_admin && !dupes ? findDuplicates(data.exercises, readDismissed()) : []),
+    [data.exercises, data.profile.is_admin, dupes],
+  )
+  const group = useGroupData()
+  const names = new Map((group.data?.profiles ?? []).map((p) => [p.id, p.display_name]))
 
   if (editing) {
     return (
@@ -50,14 +81,18 @@ export function Exercises({ data, index, onBack }: Props) {
         index={index}
         exercise={editing === 'new' ? null : editing}
         onDone={() => setEditing(null)}
+        onOpen={setEditing}
       />
     )
   }
+  if (dupes) return <Duplicates data={data} onBack={() => setDupes(false)} />
 
   const q = query.trim().toLowerCase()
-  const list = activeExercises(data).filter(
-    (e) => !q || e.name.toLowerCase().includes(q) || e.muscle_groups.some((m) => m.toLowerCase().includes(q)),
-  )
+  const list = activeExercises(data)
+    .filter((e) => q || scope === 'everyone' || mine.has(e.id))
+    .filter((e) => !q || e.name.toLowerCase().includes(q) || e.muscle_groups.some((m) => m.toLowerCase().includes(q)))
+    .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.name.localeCompare(b.name))
+  const newOnes = activeExercises(data).filter((e) => isNewFromOthers(e, data.profile.id, today)).length
 
   return (
     <div>
@@ -70,7 +105,24 @@ export function Exercises({ data, index, onBack }: Props) {
           </button>
         }
       />
+      {duplicates.length > 0 && (
+        <button type="button" className={ui.linkRow} onClick={() => setDupes(true)}>
+          Admin · {plural(duplicates.length, 'possible duplicate')} to review <span aria-hidden="true">›</span>
+        </button>
+      )}
       <Section>
+        <Segmented
+          options={SCOPES.map((s) =>
+            s.id === 'everyone' && newOnes > 0 ? { ...s, label: `${s.label} · ${newOnes} new` } : s,
+          )}
+          value={scope}
+          onChange={setScope}
+        />
+        <p className={styles.hint}>
+          {scope === 'mine'
+            ? 'Exercises you’ve logged, have in a routine or created. Search finds everyone’s.'
+            : 'The whole group’s library. Friends’ new additions are tagged New for two weeks.'}
+        </p>
         <input
           className={ui.input}
           type="search"
@@ -78,17 +130,31 @@ export function Exercises({ data, index, onBack }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        {list.length === 0 && <Empty>No exercises match.</Empty>}
+        {list.length === 0 && (
+          <Empty>{q ? 'No exercises match.' : 'Nothing here yet — log a workout or add one.'}</Empty>
+        )}
         <div className={ui.list}>
           {list.map((e) => {
             const personal = data.settings.some((s) => s.exercise_id === e.id)
+            const isNew = isNewFromOthers(e, data.profile.id, today)
+            const by = e.created_by && e.created_by !== data.profile.id ? names.get(e.created_by) : null
             return (
               <button key={e.id} type="button" className={ui.row} onClick={() => setEditing(e)}>
                 <div className={styles.menuText}>
-                  <span className={styles.menuTitle}>{e.name}</span>
+                  <span className={styles.menuTitle}>
+                    {e.name}
+                    {isNew && (
+                      <>
+                        {' '}
+                        <span className={`${ui.chip} ${ui.chipLevel}`}>New</span>
+                      </>
+                    )}
+                  </span>
                   <span className={ui.muted}>
                     {e.category} · {e.muscle_groups.join(', ') || 'no muscles set'}
                     {personal ? ' · personalized' : ''}
+                    {e.video_url ? ' · ▶ video' : ''}
+                    {!mine.has(e.id) && by ? ` · added by ${by}` : ''}
                   </span>
                 </div>
                 <span className={styles.chevron}>›</span>
@@ -101,16 +167,95 @@ export function Exercises({ data, index, onBack }: Props) {
   )
 }
 
+const DISMISSED_KEY = 'iron.duplicatesDismissed'
+function readDismissed(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]') as string[])
+  } catch {
+    return new Set()
+  }
+}
+
+/** Admin: review likely duplicates, merge one into the other, or mark them as different lifts. */
+function Duplicates({ data, onBack }: { data: AppData; onBack: () => void }) {
+  const [dismissed, setDismissed] = useState(readDismissed)
+  const pairs = findDuplicates(data.exercises, dismissed)
+  const group = useGroupData()
+  const merge = useApi(api.mergeExercises)
+  // Everyone's logged uses, so you keep the one with the most history.
+  const uses = useMemo(() => {
+    const n = new Map<number, number>()
+    for (const s of group.data?.sessions ?? [])
+      for (const se of s.session_exercises) n.set(se.exercise_id, (n.get(se.exercise_id) ?? 0) + 1)
+    return n
+  }, [group.data])
+
+  const dismiss = (key: string) => {
+    const next = new Set(dismissed).add(key)
+    localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next]))
+    setDismissed(next)
+  }
+  const keep = (into: LibraryExercise, from: LibraryExercise) => {
+    if (
+      confirm(
+        `Merge “${from.name}” into “${into.name}”? Every logged set, routine slot and personal setting moves to “${into.name}”, for everyone. This can’t be undone.`,
+      )
+    )
+      merge.mutate([from.id, into.id])
+  }
+
+  return (
+    <div>
+      <BackHeader title="Possible duplicates" onBack={onBack} />
+      <p className={styles.hint}>
+        Pick the one to keep. Merging moves all history onto it and hides the other. If they’re really different lifts,
+        tap “Different lifts” and they won’t show here again (on this device).
+      </p>
+      {merge.error && (
+        <p className={styles.error}>{(merge.error as { message?: string }).message ?? 'Merge failed.'}</p>
+      )}
+      {pairs.length === 0 && <Empty>No likely duplicates. Nice and tidy.</Empty>}
+      <div className={ui.list}>
+        {pairs.map((p) => (
+          <div key={duplicateKey(p)} className={`${ui.card} ${styles.dupe}`}>
+            <p className={ui.muted}>{REASON_LABEL[p.reason]}</p>
+            {[
+              [p.a, p.b],
+              [p.b, p.a],
+            ].map(([into, from]) => (
+              <button
+                key={into.id}
+                type="button"
+                className={ui.secondary}
+                disabled={merge.isPending}
+                onClick={() => keep(into, from)}
+              >
+                Keep “{into.name}” · {plural(uses.get(into.id) ?? 0, 'log')}
+              </button>
+            ))}
+            <button type="button" className={styles.linkButton} onClick={() => dismiss(duplicateKey(p))}>
+              Different lifts
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function ExerciseEditor({
   data,
   index,
   exercise,
   onDone,
+  onOpen,
 }: {
   data: AppData
   index: AppIndex
   exercise: Exercise | null
   onDone: () => void
+  /** Jump to an existing exercise (from the "looks like" warning). */
+  onOpen: (e: Exercise) => void
 }) {
   const me = data.profile
   const canEditShared = !exercise || exercise.created_by === me.id || me.is_admin
@@ -124,11 +269,17 @@ function ExerciseEditor({
   const [target, setTarget] = useState<number | null>(exercise?.target_reps ?? 8)
   const [increment, setIncrement] = useState<number | null>(exercise?.weight_increment ?? 5)
   const [cues, setCues] = useState(exercise?.cues ?? '')
+  const [video, setVideo] = useState(exercise?.video_url ?? '')
 
   const [myTarget, setMyTarget] = useState<number | null>(mine?.target_reps ?? null)
   const [myIncrement, setMyIncrement] = useState<number | null>(mine?.weight_increment ?? null)
   const [myProgression, setMyProgression] = useState(mine?.progression ?? '')
   const [myCues, setMyCues] = useState(mine?.cues ?? '')
+  const [myVideo, setMyVideo] = useState(mine?.video_url ?? '')
+  // Catch duplicates before they're created: warn while the name looks like an existing one.
+  const lookAlikes =
+    canEditShared && name.trim() !== (exercise?.name ?? '') ? similarTo(name, data.exercises, exercise?.id) : []
+  const badVideo = [video, myVideo].some((v) => v.trim() && !cleanVideoUrl(v))
 
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -149,12 +300,16 @@ function ExerciseEditor({
         target_reps: target,
         weight_increment: increment ?? 0,
         cues: cues.trim() || null,
+        video_url: cleanVideoUrl(video),
       }
       let id = exercise?.id
       if (!id) id = await api.createExercise({ ...shared, created_by: me.id })
       else if (canEditShared) await api.updateExercise(id, shared)
 
-      if (exercise && (myTarget !== null || myIncrement !== null || myProgression || myCues.trim() || mine)) {
+      if (
+        exercise &&
+        (myTarget !== null || myIncrement !== null || myProgression || myCues.trim() || myVideo.trim() || mine)
+      ) {
         await api.savePersonalSettings({
           profile_id: me.id,
           exercise_id: id,
@@ -162,6 +317,7 @@ function ExerciseEditor({
           weight_increment: myIncrement,
           progression: myProgression || null,
           cues: myCues.trim() || null,
+          video_url: cleanVideoUrl(myVideo),
           pr_since: mine?.pr_since ?? null,
         })
       }
@@ -196,6 +352,17 @@ function ExerciseEditor({
               onChange={(e) => setName(e.target.value)}
             />
           </label>
+          {lookAlikes.length > 0 && (
+            <div className={styles.lookAlike} role="status">
+              <p>Looks like {lookAlikes.length === 1 ? 'this one already exists' : 'these already exist'}:</p>
+              {lookAlikes.map((e) => (
+                <button key={e.id} type="button" className={ui.secondary} onClick={() => onOpen(e)}>
+                  Use “{e.name}”
+                </button>
+              ))}
+              <p className={ui.muted}>Different lift? Keep going and save.</p>
+            </div>
+          )}
           <label className={ui.label}>
             Measured in
             <select
@@ -276,6 +443,7 @@ function ExerciseEditor({
               onChange={(e) => setCues(e.target.value)}
             />
           </label>
+          <VideoField label="Form video link" value={video} disabled={!canEditShared} onChange={setVideo} />
         </div>
       </Section>
 
@@ -321,12 +489,13 @@ function ExerciseEditor({
                 onChange={(e) => setMyCues(e.target.value)}
               />
             </label>
+            <VideoField label="My form video (shown instead of the shared one)" value={myVideo} onChange={setMyVideo} />
           </div>
         </Section>
       )}
 
       <div className={styles.form}>
-        <button type="button" className={ui.primary} disabled={!name.trim() || saving} onClick={save}>
+        <button type="button" className={ui.primary} disabled={!name.trim() || saving || badVideo} onClick={save}>
           {saving ? 'Saving…' : 'Save'}
         </button>
         {error && <p className={styles.error}>{error}</p>}
@@ -346,6 +515,47 @@ function ExerciseEditor({
           </button>
         )}
       </div>
+    </div>
+  )
+}
+
+/** A link field for a form video, with a YouTube thumbnail preview when it's a YouTube link. */
+function VideoField({
+  label,
+  value,
+  disabled = false,
+  onChange,
+}: {
+  label: string
+  value: string
+  disabled?: boolean
+  onChange: (v: string) => void
+}) {
+  const url = cleanVideoUrl(value)
+  const yt = youTubeId(url)
+  return (
+    <div className={styles.form}>
+      <label className={ui.label}>
+        {label}
+        <input
+          className={ui.input}
+          type="url"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          placeholder="Paste a YouTube, Instagram or TikTok link"
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+      {value.trim() && !url && <p className={styles.error}>That doesn’t look like a link.</p>}
+      {url && (
+        <a className={styles.videoPreview} href={url} target="_blank" rel="noopener noreferrer">
+          {yt && <img src={`https://i.ytimg.com/vi/${yt}/mqdefault.jpg`} alt="" loading="lazy" />}
+          <span>▶ Open video</span>
+        </a>
+      )}
     </div>
   )
 }

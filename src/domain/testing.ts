@@ -11,6 +11,7 @@ export function config(overrides: Partial<ExerciseConfig> = {}): ExerciseConfig 
     increment: 5,
     progression: 'weight',
     cues: null,
+    videoUrl: null,
     prSince: null,
     ...overrides,
   }

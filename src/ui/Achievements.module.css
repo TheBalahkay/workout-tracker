@@ -153,15 +153,17 @@
 }
 
 /* ── Explainer sheet ────────────────────────────────────────────────────── */
+/* A floating card, not edge-to-edge: a sheet flush with the bottom reads as cut off on phones with
+   rounded screen corners and a home indicator. */
 .sheet {
-  width: 100%;
+  width: calc(100% - 20px);
   max-width: 480px;
-  max-height: calc(100% - var(--safe-top) - 24px);
-  margin: auto auto 0;
-  padding: 20px 18px calc(16px + var(--safe-bottom));
+  max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 32px);
+  margin: auto auto calc(10px + var(--safe-bottom));
+  padding: 20px 18px 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
-  border-bottom: 0;
-  border-radius: 22px 22px 0 0;
+  border-radius: 22px;
+  box-shadow: 0 -8px 40px rgb(0 0 0 / 0.45);
   background: var(--bg-raised);
   color: var(--text);
   animation: rise 0.22s ease-out;
@@ -298,7 +300,9 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 .primary,

@@ -103,6 +103,20 @@ End each topic with a short "Decisions for Iron" list. Never put personal data i
   library, More → Resources), `routines.tags` (`RECOVERY_TAGS` in game.ts = recovery / rehab / injury recovery),
   `profiles.bio` + `show_split` (profile pages in Group). Group feed shows the last 30 days.
 - Admins manage the invite list in-app (More → Invite friends); `members` has admin-only RLS.
+- Sign-in: Google OAuth **or** an emailed one-time code (`signInWithOtp` + `verifyOtp`, typed into the
+  app so it works in the installed PWA). Email delivery needs custom SMTP plus `{{ .Token }}` in the
+  Magic link and Confirm sign up templates (see `docs/research/email-sign-in.md`); without it Supabase
+  only emails project team members, 2/hour. Email sign-in stays ON (the old "turn it off" plan is dropped).
+- Exercise library (`src/domain/exerciseLibrary.ts`): `myExercises(data)` = logged, in a routine or
+  created by you; library and `ExercisePicker` show yours by default, everyone's on request or search.
+  `isNewFromOthers` tags friends' additions for 14 days. `similarTo` warns while naming a new exercise.
+  Admins review `findDuplicates` (same unit; same name / near spelling / one name contains the other)
+  and merge via `merge_exercises(from, into)` (invoker wrapper → `private.merge_exercises`, admin-checked
+  definer). It moves session_exercises, routine_items, pain_logs and exercise_settings, then archives
+  the old row with `merged_into`. "Different lifts" dismissals live in localStorage (`iron.duplicatesDismissed`).
+- Form videos: `exercises.video_url` (shared) and `exercise_settings.video_url` (personal, wins), https
+  only via `cleanVideoUrl`. `ExerciseConfig.videoUrl` + cues show on the open workout card. Links open
+  out (no iframes); YouTube links get an `i.ytimg.com` thumbnail in the editor.
 - Ko-fi `SupportLink` renders once in the app shell footer, hidden during an active workout.
 - Colors: rank tiers via `rankColor()` in `src/ui/constants.ts`; PRs use `--pr` (pink), not gold.
 - Feedback: `feedback` table (author + admin read, admin updates status). Admins triage in More →
@@ -189,7 +203,7 @@ leaderboard auto-rotation (6 s, resets to auto on remount), `reactions` table (g
 combo raising boss tier (+25% HP per tier, max 5). `src/data/groupGame.ts` adapts group data.
 iOS installed-app viewport: `src/lib/viewport.ts` heals a viewport stuck short (keyboard / dialogs /
 long background) and the root is 100vh in standalone; sheets size with `%` of their fixed box, never
-`dvh`. Evidence and sources: `docs/research/pwa-fixed-tab-bar.md` (confirm on device after changes).
+`dvh`, and float as cards (gap = 10px + safe-bottom, all corners rounded) so nothing reads as cut off. Evidence and sources: `docs/research/pwa-fixed-tab-bar.md` (confirm on device after changes).
 PWA updates: `registerType: 'prompt'` + `src/ui/UpdatePrompt.tsx` banner; `lazyWithReload` reloads
 once on a missing chunk; `ErrorBoundary` wraps tabs. Never switch back to autoUpdate.
 Themes: `data-theme` on <html> (iron/ember/ocean/grape/light) via `applyTheme()`, saved per device.
@@ -270,10 +284,10 @@ Waiting on the owner (device checks):
   get the iOS version and whether it starts after typing or after a sheet; update
   `docs/research/pwa-fixed-tab-bar.md`.
 - Kudos long-press was only simulated (contextmenu) in the preview; confirm on a real phone.
-- `db advisors` warns "Leaked password protection disabled" — goes away when email sign-in is turned
-  off (below); not a schema issue.
+- `db advisors` warns "Leaked password protection disabled" — Auth-level; email sign-in uses codes, not
+  passwords, so it's harmless (can be silenced by turning the setting on in the Dashboard).
+- Email sign-in needs the owner to add custom SMTP + `{{ .Token }}` templates (docs/research/email-sign-in.md).
 
 Other open items: owner to review the three draft creator-inspired recovery paths (`reviewed:
 false`); "crew relay climbs" idea (pool steps toward big climbs) — fits step 4/5; next-morning pain
-check-in for recovery; photo proof on cardio (later, opt-in); owner still needs to turn off email
-sign-in in Supabase; rewriting the 3 early commits with the Devin trailer is still unanswered.
+check-in for recovery; photo proof on cardio (later, opt-in); rewriting the 3 early commits with the Devin trailer is still unanswered.

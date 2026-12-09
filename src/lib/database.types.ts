@@ -203,6 +203,7 @@ export type Database = {
           profile_id: string
           progression: string | null
           target_reps: number | null
+          video_url: string | null
           weight_increment: number | null
         }
         ComputedFields: never
@@ -213,6 +214,7 @@ export type Database = {
           profile_id: string
           progression?: string | null
           target_reps?: number | null
+          video_url?: string | null
           weight_increment?: number | null
         }
         Update: {
@@ -222,6 +224,7 @@ export type Database = {
           profile_id?: string
           progression?: string | null
           target_reps?: number | null
+          video_url?: string | null
           weight_increment?: number | null
         }
         Relationships: [
@@ -250,11 +253,13 @@ export type Database = {
           created_by: string | null
           cues: string | null
           id: number
+          merged_into: number | null
           muscle_groups: string[]
           muscle_weights: Json | null
           name: string
           target_reps: number | null
           unit: string
+          video_url: string | null
           weight_increment: number
         }
         ComputedFields: never
@@ -266,11 +271,13 @@ export type Database = {
           created_by?: string | null
           cues?: string | null
           id?: never
+          merged_into?: number | null
           muscle_groups?: string[]
           muscle_weights?: Json | null
           name: string
           target_reps?: number | null
           unit?: string
+          video_url?: string | null
           weight_increment?: number
         }
         Update: {
@@ -281,11 +288,13 @@ export type Database = {
           created_by?: string | null
           cues?: string | null
           id?: never
+          merged_into?: number | null
           muscle_groups?: string[]
           muscle_weights?: Json | null
           name?: string
           target_reps?: number | null
           unit?: string
+          video_url?: string | null
           weight_increment?: number
         }
         Relationships: [
@@ -294,6 +303,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exercises_merged_into_fkey"
+            columns: ["merged_into"]
+            isOneToOne: false
+            referencedRelation: "exercises"
             referencedColumns: ["id"]
           },
         ]
@@ -972,6 +988,10 @@ export type Database = {
     Functions: {
       accept_crew_invite: { Args: { p_crew: string }; Returns: undefined }
       create_crew: { Args: { p_name: string }; Returns: string }
+      merge_exercises: {
+        Args: { p_from: number; p_into: number }
+        Returns: undefined
+      }
       save_routine: { Args: { payload: Json }; Returns: string }
       save_session: { Args: { payload: Json }; Returns: undefined }
       set_rotation: { Args: { routine_ids: string[] }; Returns: undefined }

@@ -46,6 +46,10 @@ export const api = {
   async updateExercise(id: number, patch: TablesUpdate<'exercises'>) {
     await check(supabase.from('exercises').update(patch).eq('id', id))
   },
+  /** Admin: move all history from one exercise onto another, then archive the old one. */
+  async mergeExercises(from: number, into: number) {
+    await check(supabase.rpc('merge_exercises', { p_from: from, p_into: into }))
+  },
   async savePersonalSettings(row: TablesInsert<'exercise_settings'>) {
     await check(supabase.from('exercise_settings').upsert(row))
   },

@@ -9,6 +9,20 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 15,
+    date: '2026-12-09',
+    title: 'Form videos and a tidier library',
+    items: [
+      'Add a form video link to any exercise (or your own private one). It shows on the exercise card during your workout, next to your form cues.',
+      'The exercise library and picker now show your exercises first. Friends’ one-offs stay a tap away and always show up in search.',
+      'New exercises from friends are tagged New for two weeks.',
+      'Typing a name that already exists? The app suggests the existing exercise so the library doesn’t fill with duplicates.',
+      'Sign in with an emailed code: friends without Google can join too.',
+      'Info sheets float above the bottom edge, so nothing looks cut off.',
+      'Cardio on Progress shows your best distance or steps instead of “0 reps”.',
+    ],
+  },
+  {
     id: 14,
     date: '2026-12-09',
     title: 'Run, walk and row to landmarks',

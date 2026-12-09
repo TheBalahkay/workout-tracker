@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Json } from '../lib/database.types'
 import { resolveExercise } from '../domain/config'
+import { myExerciseIds } from '../domain/exerciseLibrary'
 import type { ExerciseConfig, ExerciseLog } from '../domain/types'
 import { muscleWeights, type MuscleWeights } from '../domain/muscles'
 import type { RehabStep } from '../domain/rehab'
@@ -104,6 +105,16 @@ export type AppData = Awaited<ReturnType<typeof fetchAppData>>
 /** Exercises that can be picked for new work (removed ones keep their history but are hidden here). */
 export function activeExercises(data: AppData) {
   return data.exercises.filter((e) => !e.archived_at)
+}
+
+/** Exercises you've logged, have in a routine or created — "yours", vs. everyone's one-offs. */
+export function myExercises(data: AppData): Set<number> {
+  return myExerciseIds(
+    data.profile.id,
+    data.exercises,
+    data.sessions.flatMap((s) => s.session_exercises.map((se) => se.exercise_id)),
+    data.routines.flatMap((r) => r.routine_items.map((i) => i.exercise_id)),
+  )
 }
 export type Routine = AppData['routines'][number]
 export type RehabTrack = AppData['rehabTracks'][number]

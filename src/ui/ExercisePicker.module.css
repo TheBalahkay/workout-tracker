@@ -8,15 +8,16 @@
   font-weight: 700;
 }
 
+/* Floating card with a gap above the home indicator (see Achievements.module.css .sheet). */
 .sheet {
-  margin: auto auto 0;
-  width: 100%;
+  margin: auto auto calc(10px + var(--safe-bottom));
+  width: calc(100% - 20px);
   max-width: 560px;
-  height: calc(100% - var(--safe-top) - 24px);
+  height: calc(100% - var(--safe-top) - var(--safe-bottom) - 32px);
   max-height: none;
-  padding: 14px 14px calc(14px + var(--safe-bottom));
+  padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 20px 20px 0 0;
+  border-radius: 20px;
   background: var(--bg-raised);
   color: var(--text);
   display: flex;
@@ -120,4 +121,11 @@
 
 .empty {
   padding: 16px 4px;
+}
+
+.list .more {
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-weight: 700;
 }

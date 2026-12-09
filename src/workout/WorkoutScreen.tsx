@@ -1,7 +1,7 @@
 import { ExercisePicker } from '../ui/ExercisePicker'
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { AppData, AppIndex } from '../data/appData'
+import { myExercises, type AppData, type AppIndex } from '../data/appData'
 import { localDate } from '../domain/dates'
 import { pastYou, type PastYou } from '../domain/compare'
 import { plural } from '../domain/format'
@@ -218,6 +218,7 @@ export function WorkoutScreen({ draft, data, index, onFinished }: Props) {
 
         <ExercisePicker
           exercises={data.exercises}
+          mine={myExercises(data)}
           recent={[...new Set(data.sessions.flatMap((x) => x.session_exercises.map((se) => se.exercise_id)))]}
           onPick={addExercise}
         />

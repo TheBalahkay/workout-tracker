@@ -10,8 +10,7 @@ type AuthState =
   | { status: 'signed-out'; error: string | null }
   | { status: 'signed-in'; session: Session; profile: Profile | null }
 
-const INVITE_ONLY_MESSAGE =
-  "That Google account isn't on the invite list yet. Ask Blake to add your email, then try again."
+const INVITE_ONLY_MESSAGE = "That email isn't on the invite list yet. Ask Blake to add it, then try again."
 
 /** Reads an OAuth error that Supabase put on the redirect URL, then removes it from the address bar. */
 function takeRedirectError(): string | null {

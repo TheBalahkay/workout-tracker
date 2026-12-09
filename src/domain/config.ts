@@ -9,6 +9,7 @@ export interface ExerciseDefaults {
   target_reps: number | null
   weight_increment: number
   cues: string | null
+  video_url?: string | null
 }
 
 export interface PersonalSettings {
@@ -17,6 +18,7 @@ export interface PersonalSettings {
   progression: string | null
   cues: string | null
   pr_since?: string | null
+  video_url?: string | null
 }
 
 /** Merge order (later wins): shared exercise → personal settings → routine item target. */
@@ -35,6 +37,7 @@ export function resolveExercise(
     increment: Number(settings?.weight_increment ?? exercise.weight_increment),
     progression: (settings?.progression as Progression | null) ?? 'weight',
     cues: settings?.cues || exercise.cues,
+    videoUrl: settings?.video_url || exercise.video_url || null,
     prSince: settings?.pr_since ?? null,
   }
 }

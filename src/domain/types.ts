@@ -13,6 +13,8 @@ export interface ExerciseConfig {
   increment: number
   progression: Progression
   cues: string | null
+  /** Form reference video (your own link wins over the shared one). */
+  videoUrl: string | null
   /** Only logs on or after this date count toward PRs (fresh baseline, e.g. after injury). */
   prSince: string | null
 }

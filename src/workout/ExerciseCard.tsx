@@ -125,6 +125,16 @@ export function ExerciseCard({
         </div>
       </button>
       {open && painWarning && <p className={styles.painWarning}>{painWarning}</p>}
+      {open && (config.cues || config.videoUrl) && (
+        <div className={styles.form}>
+          {config.cues && <p className={styles.cues}>{config.cues}</p>}
+          {config.videoUrl && (
+            <a className={styles.video} href={config.videoUrl} target="_blank" rel="noopener noreferrer">
+              ▶ Form video
+            </a>
+          )}
+        </div>
+      )}
 
       {open && (
         <>

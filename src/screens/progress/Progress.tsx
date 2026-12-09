@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { AppData, AppIndex } from '../../data/appData'
 import type { ExerciseInsight, Insights } from '../../data/insights'
-import { formatDuration, formatNumber, plural } from '../../domain/format'
+import { formatDuration, formatNumber, formatPRValue, plural } from '../../domain/format'
 import { Empty, RankChip, Section, Segmented } from '../../ui/common'
 import { LevelBar } from '../../ui/LevelCard'
 import ui from '../../ui/common.module.css'
@@ -48,7 +48,21 @@ export default function Progress({ data, index, insights, onOpenMe }: Props) {
   )
 }
 
+/** Cardio compares distance first, then steps/floors, then the longest session (like cardio PRs). */
+function cardioMetric(e: ExerciseInsight): 'distance' | 'output' | 'duration' {
+  const eligible = e.timeline.filter((t) => t.eligible)
+  if (eligible.some((t) => t.bests.distance > 0)) return 'distance'
+  return eligible.some((t) => t.bests.output > 0) ? 'output' : 'duration'
+}
+
 function bestLabel(e: ExerciseInsight): string {
+  if (e.config.unit === 'min') {
+    const metric = cardioMetric(e)
+    const best = Math.max(0, ...e.timeline.filter((t) => t.eligible).map((t) => t.bests[metric]))
+    if (best <= 0) return '—'
+    if (metric === 'output') return `Best ${best.toLocaleString('en-US')} steps`
+    return metric === 'distance' ? `Best ${formatPRValue('distance', best)}` : `Longest ${formatDuration(best)}`
+  }
   if (e.config.unit === 'sec') {
     const best = Math.min(...e.timeline.filter((t) => t.eligible).map((t) => t.bests.time))
     return Number.isFinite(best) ? `Best ${formatDuration(best)}` : '—'
@@ -59,6 +73,7 @@ function bestLabel(e: ExerciseInsight): string {
 
 function sparkValues(e: ExerciseInsight): number[] {
   const eligible = e.timeline.filter((t) => t.eligible)
+  if (e.config.unit === 'min') return eligible.map((t) => t.bests[cardioMetric(e)])
   if (e.config.unit === 'sec') return eligible.map((t) => t.bests.time).filter(Number.isFinite)
   if (e.config.category === 'amrap' || !e.bestWeight) return eligible.map((t) => t.bests.reps)
   return eligible.map((t) => t.bests.e1rm)

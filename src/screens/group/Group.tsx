@@ -191,7 +191,12 @@ export default function Group({
                     <span className={styles.dot} style={{ background: colorOf.get(session.profile_id) }} />
                     <div className={styles.feedBody}>
                       <p>
-                        <strong>{name}</strong> · {session.routine?.name ?? 'Workout'}
+                        <strong>{name}</strong> ·{' '}
+                        {session.routine?.name ??
+                          (session.session_exercises.length === 1
+                            ? exerciseNames.get(session.session_exercises[0].exercise_id)
+                            : null) ??
+                          'Workout'}
                       </p>
                       <p className={ui.muted}>
                         {fmtDay(session.performed_on)} · {plural(session.session_exercises.length, 'exercise')}
