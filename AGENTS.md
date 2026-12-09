@@ -161,3 +161,45 @@ once on a missing chunk; `ErrorBoundary` wraps tabs. Never switch back to autoUp
 Themes: `data-theme` on <html> (iron/ember/ocean/grape/light) via `applyTheme()`, saved per device.
 Use `var(--accent)` / `color-mix(...)` for accent tints, never hard-coded lime.
 Later / maybe a companion app: pixel avatar, quests.
+
+## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; nothing built yet)
+
+Why: features were added one request at a time and feel bolted on. Principles the owner wants:
+1. **You vs. you first** — progress is framed against your own past, not others.
+2. **Comparison is opt-in** — watching friends' trendlines is good; ranking by absolute strength is
+   never the default ("don't throw a smaller lift in someone's face").
+3. **Recognition costs one tap** (Strava kudos pattern); anything more is a deliberate second step.
+4. **Everything is explainable** — every badge/stat/tag has an "i" sheet (what it means, how earned).
+5. **One home per concept.**
+Research notes: `archive/research-social-2026-12-08.md`, `archive/research-crews-2026-12-08.md`.
+
+Build order (owner approved; do one step per session, screenshot before/after each screen):
+1. **Achievements system** — catalog with description, how earned, date, next-tier progress; user
+   picks up to **3** to showcase on their profile; tapping any badge opens an explainer (e.g.
+   "Statue of Liberty ×5 = your 2,015 lifetime steps climb its 377 steps five times"). Current
+   `TITLES` (src/domain/game.ts) and landmark climbs fold into it. Profile display settings: show/hide
+   activity tracks (landmark climbs), stat web, split. Activity tracks are a generic structure so
+   rowing (m) and run/walk (mi) landmarks can be added later (step 5).
+2. **IA clean-up** — More grouped into sections: You (profile & achievements, customize) / Training
+   (routines & split, exercise library, Recovery) / Learn (Learn, resources, coach) / App (what's
+   new, feedback, invites[admin], sign out). Group split into sub-tabs **Feed / Crew / Progress**.
+   Move level card + stat web from Progress to the profile ("Me"); Progress keeps a slim level bar.
+   Rename rehab surfaces consistently to **Recovery**; WIP badge only inside Recovery.
+3. **Positive-first changes** — remove ghost rival (`preferences.rival`, `ghostBest`, RivalPicker)
+   and replace with **"Past you"**: each workout card shows your own best from ~4 weeks ago with
+   "Beat last month's you!". Reactions: single kudos button + count; **long-press** opens a bubble
+   with the other emoji + Comment. Leaderboard defaults to **% improvement since you started**;
+   the absolute e1RM leaderboard stays behind a toggle. Drop the Heavy Hitter award.
+4. **Crews** — multiple crews allowed but cheap: your effort counts in every crew you're in;
+   invite → accept; only signed-in members (profiles.auth_user_id not null) can join, so imported
+   never-signed-in people never affect balance; crew of 1 allowed; each crew has its own weekly boss
+   + squad combo with visible individual damage; Crew tab shows your main crew, switcher only when
+   in 2+. Boss raid / squad combo / This Week are currently computed over the whole group — scope
+   them to the crew.
+5. **More activity tracks** — rowing and run/walk landmarks with researched distances (use the
+   web-research skill; verify Gemini numbers, e.g. its Kilimanjaro/Everest step counts are unchecked).
+
+Other open items: owner to review the three draft creator-inspired recovery paths (`reviewed:
+false`); "crew relay climbs" idea (pool steps toward big climbs) — fits step 4/5; next-morning pain
+check-in for recovery; photo proof on cardio (later, opt-in); owner still needs to turn off email
+sign-in in Supabase; rewriting the 3 early commits with the Devin trailer is still unanswered.
