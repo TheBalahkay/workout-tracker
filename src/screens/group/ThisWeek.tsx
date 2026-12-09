@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { AppData } from '../../data/appData'
 import type { GroupData } from '../../data/groupData'
 import { groupGameData } from '../../data/groupGame'
+import { crewSessions, type Crew } from '../../domain/crews'
 import { addDays, localDate, weekStart } from '../../domain/dates'
 import { superlatives, weekSeries } from '../../domain/game'
 import { Empty, Section, Segmented } from '../../ui/common'
@@ -15,12 +16,25 @@ const METRICS = [
 ] as const
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-/** Everyone on one Mon–Sun chart regardless of split, plus this week's awards. */
-export function ThisWeek({ group, data, colorOf }: { group: GroupData; data: AppData; colorOf: Map<string, string> }) {
+/** The crew on one Mon–Sun chart regardless of split, plus this week's awards. */
+export function ThisWeek({
+  group,
+  data,
+  crew,
+  colorOf,
+}: {
+  group: GroupData
+  data: AppData
+  crew: Crew
+  colorOf: Map<string, string>
+}) {
   const [metric, setMetric] = useState<'sets' | 'damage'>('sets')
   const [today] = useState(() => localDate())
   const week = weekStart(today)
-  const game = useMemo(() => groupGameData(group, data), [group, data])
+  const game = useMemo(() => {
+    const all = groupGameData(group, data)
+    return { ...all, sessions: crewSessions(all.sessions, crew) }
+  }, [group, data, crew])
   const series = useMemo(() => weekSeries(game.sessions, week, metric, game.bestWeight), [game, week, metric])
   const awards = useMemo(() => superlatives(game.sessions, week, game.bestWeight), [game, week])
   const names = new Map(group.profiles.map((p) => [p.id, p.display_name]))

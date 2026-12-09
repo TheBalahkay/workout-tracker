@@ -84,6 +84,117 @@ export type Database = {
           },
         ]
       }
+      crew_invites: {
+        Row: {
+          created_at: string
+          crew_id: string
+          invited_by: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          crew_id: string
+          invited_by: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          crew_id?: string
+          invited_by?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_invites_crew_id_fkey"
+            columns: ["crew_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_invites_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_invites_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_members: {
+        Row: {
+          crew_id: string
+          joined_at: string
+          profile_id: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          crew_id: string
+          joined_at?: string
+          profile_id: string
+          role?: string
+        }
+        Update: {
+          crew_id?: string
+          joined_at?: string
+          profile_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_members_crew_id_fkey"
+            columns: ["crew_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crews: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crews_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercise_settings: {
         Row: {
           cues: string | null
@@ -859,6 +970,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_crew_invite: { Args: { p_crew: string }; Returns: undefined }
+      create_crew: { Args: { p_name: string }; Returns: string }
       save_routine: { Args: { payload: Json }; Returns: string }
       save_session: { Args: { payload: Json }; Returns: undefined }
       set_rotation: { Args: { routine_ids: string[] }; Returns: undefined }

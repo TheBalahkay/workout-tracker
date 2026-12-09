@@ -66,8 +66,10 @@ one-off generated `archive/victor_runs.sql` (deterministic UUIDs, idempotent).
 
 ## Research
 
-Web research runs through the `web-research` skill (`~/.config/devin/skills/web-research/`), which
-drives a cmux browser pane. **Log every load-bearing finding (with its source) in `docs/research/`** —
+Web research runs through the `web-research-curl` skill (`~/.config/devin/skills/web-research-curl/`):
+headless curl search (DuckDuckGo + Bing), page/PDF reads and OpenAlex papers, from any terminal
+(T3 Code included). The cmux `web-research` skill is only for JS-heavy pages or Gemini inside cmux.
+Viewing and testing the app itself uses the T3 Code browser (`preview_*` tools). **Log every load-bearing finding (with its source) in `docs/research/`** —
 one file per topic, indexed in `docs/research/README.md`, committed — so research never has to be redone.
 End each topic with a short "Decisions for Iron" list. Never put personal data in those notes.
 
@@ -161,9 +163,17 @@ Game mechanics (built, `src/domain/game.ts`, all derived from logged data):
   `profileDisplay()` and write with `withProfileDisplay()` (keeps other preference keys).
 - Activity tracks (`src/domain/landmarks.ts`): `ActivityTrack` = unit + verb + `measure(set)` +
   landmarks; `TRACKS` drives `TrackCard` and landmark achievements. Add rowing/run tracks there.
-- Weekly boss raid in Group (HP = 30 × members active in the last 4 weeks; 1 damage per working
+- Weekly boss raid per crew (HP = 30 × crew members active in the last 4 weeks; 1 damage per working
   set, 2 on a target-hit lift). (The ghost rival was removed in v3 step 3; stale `preferences.rival`
   keys may remain in the DB and are ignored.)
+- Crews (v3 step 4, `src/domain/crews.ts`, tables `crews` / `crew_members` / `crew_invites`, all
+  member-readable): max 12 seats incl. pending invites; any member invites, only signed-in profiles
+  (`GroupProfile.signed_in`); join via `accept_crew_invite`, create via `create_crew` (both invoker RPCs);
+  the `private.crew_member_left` trigger hands ownership to the longest-standing member and deletes
+  empty crews. Boss raid / squad combo / This Week / Streaks use `crewSessions()`; `bossRaid` and
+  `squadCombo` take `crewSize` so a crew of 1 can combo. Feed, kudos and the Progress leaderboard stay
+  group-wide. Main crew = `preferences.mainCrew` (fallback: first joined). UI: `screens/group/Crew.tsx`
+  (`CrewSection`, `CrewManage`). The migration seeded "The Crew" with everyone signed in, owned by the admin.
 - You vs. past you (`src/domain/compare.ts`): `pastYou()` = your best single session ~3–5 weeks ago
   (fallback: latest before that), shown only on your own workout cards; `improvement()` = % vs. your
   first session (or `pr_since`), the default Group leaderboard and compare chart. Absolute bests are a toggle.
@@ -181,7 +191,7 @@ Themes: `data-theme` on <html> (iron/ember/ocean/grape/light) via `applyTheme()`
 Use `var(--accent)` / `color-mix(...)` for accent tints, never hard-coded lime.
 Later / maybe a companion app: pixel avatar, quests.
 
-## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; steps 1–3 done 2026-12-08)
+## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; steps 1–3 done 2026-12-08, step 4 done 2026-12-09)
 
 Why: features were added one request at a time and feel bolted on. Principles the owner wants:
 1. **You vs. you first** — progress is framed against your own past, not others.
@@ -200,6 +210,10 @@ height; tall frames + scrolling the outer page capture whole screens). Fixture d
 latest workout was yesterday. The cmux pane counts as a hidden document (rAF paused), so the harness
 polyfills `requestAnimationFrame` with a timer and disables CSS animations — otherwise charts and
 sheets render blank. `archive/shot.sh open|tap "Label"|snap name|scroll px|close` drives it.
+Outside cmux: `archive/t3shot.sh open|tap|snap|eval` drives the T3 Code preview browser (works only
+while the T3 browser panel is visible; snapshots time out when it's hidden), and
+`archive/headless.sh <name> "Group,Crew,Manage" [height]` screenshots with headless Chrome through the
+390px frame: `app.html?tap=A,B,C` clicks those labels in order after load. Shots land in `/tmp/wt-<name>.png`.
 
 Build order (owner approved; do one step per session, screenshot before/after each screen):
 1. ~~**Achievements system**~~ (DONE) — catalog with description, how earned, date, next-tier progress; user
@@ -222,21 +236,21 @@ Build order (owner approved; do one step per session, screenshot before/after ea
    "Beat last month's you!". Reactions: single kudos button + count; **long-press** opens a bubble
    with the other emoji + Comment. Leaderboard defaults to **% improvement since you started**;
    the absolute e1RM leaderboard stays behind a toggle. Drop the Heavy Hitter award.
-4. **Crews** — multiple crews allowed but cheap: your effort counts in every crew you're in;
+4. ~~**Crews**~~ (DONE; see the Crews bullet above and `docs/research/crews.md`) — multiple crews allowed but cheap: your effort counts in every crew you're in;
    invite → accept; only signed-in members (profiles.auth_user_id not null) can join, so imported
    never-signed-in people never affect balance; crew of 1 allowed; each crew has its own weekly boss
    + squad combo with visible individual damage; Crew tab shows your main crew, switcher only when
    in 2+. Boss raid / squad combo / This Week are currently computed over the whole group — scope
    them to the crew.
 5. **More activity tracks** — rowing and run/walk landmarks with researched distances (use the
-   web-research skill; verify Gemini numbers, e.g. its Kilimanjaro/Everest step counts are unchecked).
+   web-research-curl skill; verify Gemini numbers, e.g. its Kilimanjaro/Everest step counts are unchecked).
 
-Step 4 starting points: the Group **Crew** sub-tab (step 2) already holds BossRaid, ThisWeek and
-Streaks — scope those to the selected crew. Kudos and the improvement leaderboard are group-wide today.
-Crew research: `docs/research/crews.md` (thin — do a deep pass first and extend it).
+Step 5 starting points: `TRACKS` in `src/domain/landmarks.ts`; research notes in
+`docs/research/landmarks-and-recovery.md`. Crew follow-ups (not built): "crew relay climbs" (pool steps
+toward big climbs), explicit ownership transfer, crew-scoped feed.
 
-### Session workflow (how steps 1–3 were run; keep doing it this way)
-1. Research with the web-research skill (`read`/`deep` real sources, not snippets); log findings +
+### Session workflow (how steps 1–4 were run; keep doing it this way)
+1. Research with the web-research-curl skill (`read`/`deep`/`papers` on real sources, not snippets); log findings +
    sources + a "Decisions for Iron" list in `docs/research/<topic>.md` and index it in its README.
 2. Before screenshots of every screen you'll touch, using the preview harness above.
 3. Build; domain logic in `src/domain/` with tests; schema changes via the Database workflow.

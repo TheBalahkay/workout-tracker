@@ -9,6 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 13,
+    date: '2026-12-09',
+    title: 'Crews',
+    items: [
+      'Group → Crew now belongs to your crew: its own weekly boss, squad combo, This Week chart and streaks.',
+      'Start a crew, invite friends and they join from their Crew tab. A crew of one works too.',
+      'Be in as many crews as you like. Every workout counts in all of them.',
+      'The boss card shows everyone’s damage this week, so every set you log visibly counts.',
+      'In 2+ crews? Switch at the top, and pick your main crew in Manage.',
+    ],
+  },
+  {
     id: 12,
     date: '2026-12-08',
     title: 'You vs. past you',

@@ -109,6 +109,27 @@ export const api = {
   async deleteRehabLog(id: string) {
     await check(supabase.from('rehab_logs').delete().eq('id', id))
   },
+  async createCrew(name: string): Promise<string> {
+    const { data } = await check(supabase.rpc('create_crew', { p_name: name }))
+    return data as string
+  },
+  async renameCrew(crewId: string, name: string) {
+    await check(supabase.from('crews').update({ name: name.trim() }).eq('id', crewId))
+  },
+  async inviteToCrew(crewId: string, profileId: string, invitedBy: string) {
+    await check(supabase.from('crew_invites').insert({ crew_id: crewId, profile_id: profileId, invited_by: invitedBy }))
+  },
+  /** Decline (invitee), or cancel (inviter / owner). */
+  async dropCrewInvite(crewId: string, profileId: string) {
+    await check(supabase.from('crew_invites').delete().match({ crew_id: crewId, profile_id: profileId }))
+  },
+  async acceptCrewInvite(crewId: string) {
+    await check(supabase.rpc('accept_crew_invite', { p_crew: crewId }))
+  },
+  /** Leave (yourself) or remove (owner). The database hands ownership on and deletes empty crews. */
+  async removeFromCrew(crewId: string, profileId: string) {
+    await check(supabase.from('crew_members').delete().match({ crew_id: crewId, profile_id: profileId }))
+  },
   async logBodyWeight(profileId: string, measuredOn: string, weightLbs: number) {
     await check(
       supabase.from('body_weights').upsert({ profile_id: profileId, measured_on: measuredOn, weight_lbs: weightLbs }),

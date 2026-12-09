@@ -10,11 +10,11 @@ import { Empty, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { COLORS } from '../../ui/constants'
 import { LineChart, type Series } from '../../ui/LineChart'
-import { BossRaid } from './BossRaid'
+import { CrewManage, CrewSection } from './Crew'
 import { ProfilePage } from './ProfilePage'
 import { Reactions } from './Reactions'
-import { ThisWeek } from './ThisWeek'
 import { groupGameData } from '../../data/groupGame'
+import { mainCrew, myCrews } from '../../domain/crews'
 import { sharedLifts } from '../../domain/game'
 import { addDays, localDate } from '../../domain/dates'
 import { SessionView } from './SessionView'
@@ -73,7 +73,9 @@ export default function Group({
     const id = setInterval(() => setRotation((r) => r + 1), 6000)
     return () => clearInterval(id)
   }, [section, picked, rotationList.length])
-  const [view, setView] = useState<{ kind: 'session' | 'profile'; id: string; comment?: boolean } | null>(null)
+  const [view, setView] = useState<{ kind: 'session' | 'profile' | 'crew'; id: string; comment?: boolean } | null>(null)
+  // Picked crew for this visit; null = your main crew.
+  const [crewId, setCrewId] = useState<string | null>(null)
 
   if (group.isPending) return <p className={ui.muted}>Loading the crew…</p>
   if (!insights || !group.data) return <Empty>Couldn’t load the group. Check your connection.</Empty>
@@ -102,6 +104,27 @@ export default function Group({
       />
     )
   }
+  const me = data.profile.id
+  const crews = myCrews(group.data.crews, me)
+  const main = mainCrew(group.data.crews, me, (data.profile.preferences as { mainCrew?: string } | null)?.mainCrew)
+  const crew = crews.find((c) => c.id === crewId) ?? main
+  const managed = view?.kind === 'crew' ? crews.find((c) => c.id === view.id) : null
+  if (managed) {
+    return (
+      <CrewManage
+        group={group.data}
+        data={data}
+        crew={managed}
+        crewCount={crews.length}
+        isMain={managed.id === main?.id}
+        onBack={() => setView(null)}
+        onPick={(id) => {
+          setCrewId(id)
+          setView(null)
+        }}
+      />
+    )
+  }
   if (view?.kind === 'profile') {
     return (
       <ProfilePage
@@ -120,7 +143,6 @@ export default function Group({
 
   const exerciseId = picked ?? rotationList[rotation % Math.max(1, rotationList.length)] ?? null
   const colorOf = new Map(insights.members.map((m, i) => [m.id, MEMBER_COLORS[i % MEMBER_COLORS.length]]))
-  const me = data.profile.id
 
   return (
     <div>
@@ -191,30 +213,20 @@ export default function Group({
         </>
       )}
       {section === 'crew' && (
-        <>
-          <BossRaid group={group.data} data={data} colorOf={colorOf} />
-          <ThisWeek group={group.data} data={data} colorOf={colorOf} />
-          <Section title="Streaks · 2+ sessions a week">
-            <div className={ui.list}>
-              {insights.members.map((m, i) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={`${styles.member} ${m.id === me ? styles.me : ''}`}
-                  onClick={() => openProfile(m.id)}
-                >
-                  <span className={styles.rankNo}>{i + 1}</span>
-                  <span className={styles.dot} style={{ background: colorOf.get(m.id) }} />
-                  <span className={styles.memberName}>{m.name}</span>
-                  <span className={styles.memberMeta}>
-                    {m.streak.thisWeek}/2 this week · {plural(m.workoutsThisMonth, 'workout')} / 30d
-                  </span>
-                  <span className={styles.streakNo}>{m.streak.current}</span>
-                </button>
-              ))}
-            </div>
-          </Section>
-        </>
+        <CrewSection
+          group={group.data}
+          data={data}
+          insights={insights}
+          crews={crews}
+          crew={crew}
+          onPick={setCrewId}
+          onManage={(id) => {
+            setView({ kind: 'crew', id })
+            window.scrollTo({ top: 0 })
+          }}
+          onOpenProfile={openProfile}
+          colorOf={colorOf}
+        />
       )}
       {section === 'progress' && (
         <>

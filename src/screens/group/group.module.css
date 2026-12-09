@@ -37,6 +37,42 @@
   font-variant-numeric: tabular-nums;
 }
 
+.crewHead {
+  margin-top: 12px;
+}
+
+.crewName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crewManage {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.crewAction {
+  padding: 0 14px;
+}
+
+.crewForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .member {
   display: grid;
   grid-template-columns: 22px 10px 1fr auto;

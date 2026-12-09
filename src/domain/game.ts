@@ -180,16 +180,18 @@ export interface RaidSession {
 /**
  * Weekly co-op boss. HP = 30 working sets per member who trained in the last 4 weeks (min 30).
  * Each working set deals 1 damage, 2 when every set on that lift hit its target.
+ * Pass one crew's sessions and its size to get that crew's boss.
  */
 export function bossRaid(
   sessions: RaidSession[],
   today: string,
   bestWeight: (memberId: string, exerciseId: number) => number,
+  crewSize = 2,
 ): Raid {
   const week = weekStart(today)
   const fourWeeksAgo = addDays(week, -28)
   const active = new Set(sessions.filter((s) => s.performedOn >= fourWeeksAgo).map((s) => s.memberId))
-  const tier = Math.min(5, 1 + squadCombo(sessions, week))
+  const tier = Math.min(5, 1 + squadCombo(sessions, week, crewSize))
   const hp = Math.round(Math.max(30, active.size * 30) * (1 + 0.25 * (tier - 1)))
   const byMember = new Map<string, number>()
   for (const s of sessions) {
@@ -350,8 +352,10 @@ export function superlatives(
 /**
  * Squad combo: consecutive finished weeks (before `week`) in which every member active that week
  * trained on 2+ days. Each combo week makes the boss one tier tougher (+25% HP), up to tier 5.
+ * At least two members must be active, unless the crew only has one (`crewSize` 1: a solo crew).
  */
-export function squadCombo(sessions: RaidSession[], week: string): number {
+export function squadCombo(sessions: RaidSession[], week: string, crewSize = 2): number {
+  const minActive = Math.min(2, Math.max(1, crewSize))
   let combo = 0
   for (let wk = addDays(week, -7); combo < 52; wk = addDays(wk, -7)) {
     const days = new Map<string, Set<string>>()
@@ -360,7 +364,7 @@ export function squadCombo(sessions: RaidSession[], week: string): number {
       if (!days.has(s.memberId)) days.set(s.memberId, new Set())
       if (s.performedOn >= wk) days.get(s.memberId)!.add(s.performedOn)
     }
-    if (days.size < 2 || [...days.values()].some((d) => d.size < 2)) break
+    if (days.size < minActive || [...days.values()].some((d) => d.size < 2)) break
     combo++
   }
   return combo

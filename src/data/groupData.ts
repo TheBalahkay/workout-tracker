@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { resolveExercise, type ExerciseDefaults } from '../domain/config'
+import type { Crew, CrewMember } from '../domain/crews'
 import type { Session } from './appData'
 
 export interface GroupSession extends Session {
@@ -8,8 +9,8 @@ export interface GroupSession extends Session {
 }
 
 async function fetchGroupData() {
-  const [profiles, sessions, routines, bodyWeights, comments, shields, reactions, settings] = await Promise.all([
-    supabase.from('profiles').select('id, display_name, sex, bio, show_split, preferences, created_at'),
+  const [profiles, sessions, routines, bodyWeights, comments, shields, reactions, settings, crews] = await Promise.all([
+    supabase.from('profiles').select('id, display_name, sex, bio, show_split, preferences, created_at, auth_user_id'),
     supabase
       .from('sessions')
       .select(
@@ -38,11 +39,16 @@ async function fetchGroupData() {
     supabase
       .from('exercise_settings')
       .select('profile_id, exercise_id, target_reps, weight_increment, progression, cues, pr_since'),
+    supabase
+      .from('crews')
+      .select('id, name, created_at, crew_members(profile_id, role, joined_at), crew_invites(profile_id, invited_by)')
+      .order('created_at'),
   ])
-  for (const r of [profiles, sessions, routines, bodyWeights, comments, shields, reactions, settings])
+  for (const r of [profiles, sessions, routines, bodyWeights, comments, shields, reactions, settings, crews])
     if (r.error) throw r.error
   return {
-    profiles: profiles.data!,
+    // Only whether someone has signed in is kept (imported people can't join crews until they do).
+    profiles: profiles.data!.map(({ auth_user_id, ...p }) => ({ ...p, signed_in: auth_user_id !== null })),
     sessions: sessions.data as unknown as GroupSession[],
     routines: routines.data!.map((r) => ({
       ...r,
@@ -53,6 +59,17 @@ async function fetchGroupData() {
     shields: shields.data!,
     reactions: reactions.data!,
     settings: settings.data!,
+    crews: crews.data!.map((c): Crew => ({
+      id: c.id,
+      name: c.name,
+      createdAt: c.created_at,
+      members: c.crew_members.map((m) => ({
+        profileId: m.profile_id,
+        role: m.role as CrewMember['role'],
+        joinedAt: m.joined_at,
+      })),
+      invites: c.crew_invites.map((i) => ({ profileId: i.profile_id, invitedBy: i.invited_by })),
+    })),
   }
 }
 
