@@ -171,7 +171,7 @@ function AddResource({ data, onDone }: { data: AppData; onDone: () => void }) {
       </select>
       <input
         className={ui.input}
-        placeholder="Tags, comma separated (e.g. knees, rehab, beginner)"
+        placeholder="Tags, comma separated (e.g. knees, recovery, beginner)"
         value={tags}
         onChange={(e) => setTags(e.target.value)}
       />

@@ -106,7 +106,7 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
         </div>
         <ProgressBar value={summary.level.progress} />
         {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
-        {isMe && !profile.bio && <p className={ui.muted}>Add a bio in More → Profile.</p>}
+        {isMe && !profile.bio && <p className={ui.muted}>Add a bio in More → Me → Edit profile.</p>}
         <Showcase
           states={character.achievements}
           picked={display.showcase}
@@ -228,7 +228,7 @@ export function ProfilePage({ memberId, group, insights, data, onBack, onOpenSes
               </li>
             ))}
           </ol>
-          {copy.isSuccess && <p className={styles.copied}>Copied to your routines (More → Routines).</p>}
+          {copy.isSuccess && <p className={styles.copied}>Copied to your routines (More → Routines & split).</p>}
         </Section>
       )}
 

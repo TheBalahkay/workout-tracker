@@ -10,7 +10,7 @@ import { api, useApi } from '../data/mutations'
 import { painNotes, type PainNote } from '../domain/pain'
 import type { MuscleId } from '../domain/muscles'
 import { AREA_FOR_MUSCLE, BODY_AREAS, REHAB_TEMPLATES } from '../domain/rehab'
-import { RecoveryPathPicker } from './more/Rehab'
+import { RecoveryPathPicker } from './more/Recovery'
 import type { RehabTrack } from '../data/appData'
 import { PainPicker } from '../ui/PainPicker'
 import { RehabActions } from '../ui/RehabActions'
@@ -91,7 +91,7 @@ export function Today({ profileId, name, data, index, pendingSync }: Props) {
       {shieldable && (
         <div className={styles.painNote}>
           <p>
-            Recovering this week? You’ve done rehab on {rehabDays} days, so you can use a{' '}
+            Recovering this week? You’ve done recovery work on {rehabDays} days, so you can use a{' '}
             <strong>recovery shield</strong>: this week won’t break your streak (max {SHIELD_RULES.maxPer8Weeks} every 8
             weeks).
           </p>
@@ -166,7 +166,7 @@ function DailyRehab({ data, track, today }: { data: AppData; track: RehabTrack; 
 
   return (
     <section className={styles.rehab}>
-      <p className={styles.rehabKicker}>Daily rehab · {track.title}</p>
+      <p className={styles.rehabKicker}>Daily recovery · {track.title}</p>
       <h3 className={styles.rehabName}>{step.name}</h3>
       <p className={styles.rehabRx}>{step.prescription}</p>
       {done ? (

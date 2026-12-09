@@ -243,7 +243,7 @@ export function editSessionDraft(
         return {
           id: l.id,
           trackId: l.track_id,
-          title: t?.title ?? 'Rehab',
+          title: t?.title ?? 'Recovery',
           stepIndex: l.step_index,
           stepName: step?.name ?? `Step ${l.step_index + 1}`,
           prescription: step?.prescription ?? '',

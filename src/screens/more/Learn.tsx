@@ -147,14 +147,14 @@ export function Learn({ onBack }: { onBack: () => void }) {
         are adjustable.
       </p>
 
-      <h3>Pain, rehab and listening to your body</h3>
+      <h3>Pain, recovery and listening to your body</h3>
       <p>
         Tap <strong>Pain</strong> on an exercise to rate how it felt, 0–10. If something keeps hurting — the last two
         times you did an exercise, or across exercises for the same muscle — Iron will mention it and suggest options:
-        tweak your form, go lighter for a couple of weeks, add some rehab work, or swap the exercise.
+        tweak your form, go lighter for a couple of weeks, add some recovery work, or swap the exercise.
       </p>
       <p className={styles.callout}>
-        Pain and rehab notes are private — only you see them. Iron spots patterns; it doesn’t diagnose. If pain is
+        Pain and recovery notes are private — only you see them. Iron spots patterns; it doesn’t diagnose. If pain is
         sharp, getting worse, or sticking around, see a professional.
       </p>
 

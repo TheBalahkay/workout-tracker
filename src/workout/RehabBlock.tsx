@@ -29,7 +29,7 @@ export function RehabBlock({
     <article className={`${styles.block} ${block.done ? styles.done : ''}`}>
       <button type="button" className={styles.head} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <span className={styles.kicker}>
-          Rehab · {block.position === 'start' ? 'warm-up' : 'finisher'} · {block.title}
+          Recovery · {block.position === 'start' ? 'warm-up' : 'finisher'} · {block.title}
         </span>
         <span className={styles.name}>{block.stepName}</span>
         <span className={styles.rx}>{block.prescription}</span>

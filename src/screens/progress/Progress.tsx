@@ -1,16 +1,9 @@
 import { useState } from 'react'
 import type { AppData, AppIndex } from '../../data/appData'
 import type { ExerciseInsight, Insights } from '../../data/insights'
-import { useShowcasePicks, type ShowcasePicks } from '../../data/mutations'
 import { formatDuration, formatNumber, plural } from '../../domain/format'
-import { WEEKLY_MUSCLE_CAP, XP2 } from '../../domain/game'
-import type { AchievementState } from '../../domain/achievements'
-import { useMyCharacter, type Character } from '../../data/character'
-import { StatRadar } from '../../ui/StatRadar'
-import { AchievementCatalog, AchievementSheet, Showcase } from '../../ui/Achievements'
-import { TrackCard } from '../../ui/TrackCard'
-import { TRACKS } from '../../domain/landmarks'
-import { Empty, ProgressBar, RankChip, Section, Segmented } from '../../ui/common'
+import { Empty, RankChip, Section, Segmented } from '../../ui/common'
+import { LevelBar } from '../../ui/LevelCard'
 import ui from '../../ui/common.module.css'
 import { Sparkline } from '../../ui/Sparkline'
 import { Body } from './Body'
@@ -31,118 +24,26 @@ interface Props {
   data: AppData
   index: AppIndex
   insights: Insights
+  /** Opens More → Me, the home of your level, stats and achievements. */
+  onOpenMe: () => void
 }
 
-export default function Progress({ data, index, insights }: Props) {
+export default function Progress({ data, index, insights, onOpenMe }: Props) {
   const [view, setView] = useState<View>('lifts')
   const [exerciseId, setExerciseId] = useState<number | null>(null)
-  const [catalog, setCatalog] = useState(false)
-  const character = useMyCharacter(data)
-  const picks = useShowcasePicks(data)
 
   const selected = insights.exercises.find((e) => e.config.id === exerciseId)
   if (selected) {
     return <ExerciseDetail insight={selected} insights={insights} onBack={() => setExerciseId(null)} />
   }
-  if (catalog) {
-    return (
-      <AchievementCatalog
-        states={character.achievements}
-        picked={picks.picked}
-        pick={picks}
-        onBack={() => setCatalog(false)}
-      />
-    )
-  }
 
   return (
     <div>
       <Segmented options={VIEWS} value={view} onChange={setView} />
-      {view === 'lifts' && (
-        <Lifts
-          data={data}
-          insights={insights}
-          character={character}
-          picks={picks}
-          onOpen={setExerciseId}
-          onCatalog={() => {
-            setCatalog(true)
-            window.scrollTo({ top: 0 })
-          }}
-        />
-      )}
+      {view === 'lifts' && <Lifts insights={insights} onOpen={setExerciseId} onOpenMe={onOpenMe} />}
       {view === 'muscles' && <Muscles data={data} index={index} insights={insights} />}
       {view === 'body' && <Body data={data} />}
       {view === 'standards' && <Standards data={data} index={index} insights={insights} onOpen={setExerciseId} />}
-    </div>
-  )
-}
-
-type Picks = ShowcasePicks
-
-function PlayerCard({
-  insights,
-  character,
-  picks,
-  onBadge,
-  onCatalog,
-}: {
-  insights: Insights
-  character: Character
-  picks: Picks
-  onBadge: (s: AchievementState) => void
-  onCatalog: () => void
-}) {
-  const { xp } = insights
-  const [showRules, setShowRules] = useState(false)
-  const earned = character.achievements.filter((a) => a.tier > 0).length
-  const b = insights.xpBreakdown
-  return (
-    <section className={styles.player}>
-      <div className={styles.playerTop}>
-        <div>
-          <p className={styles.playerKicker}>Level</p>
-          <p className={styles.level}>{xp.level}</p>
-        </div>
-        <button type="button" className={styles.xpText} onClick={() => setShowRules((v) => !v)}>
-          {formatNumber(xp.xp - xp.levelStartXp)} / {formatNumber(xp.nextLevelXp - xp.levelStartXp)} XP
-          <span>to level {xp.level + 1} ⓘ</span>
-        </button>
-      </div>
-      <ProgressBar value={xp.progress} />
-      {showRules && (
-        <p className={styles.rules}>
-          +{XP2.set} per working set (×2 when every set hits target) · +{XP2.workout} per workout · +{XP2.pr} per PR · +
-          {XP2.streakWeek} per streak week. Sets past {WEEKLY_MUSCLE_CAP} a week for one muscle don’t count.
-          <br />
-          You: {b.sets} working sets, {b.overloadBonus} overload bonuses, {b.capped} over the cap.
-        </p>
-      )}
-      <div className={styles.statGrid}>
-        <Stat value={insights.totalWorkouts} label="Workouts" />
-        <Stat value={insights.totalSets} label="Sets" />
-        <Stat value={insights.totalPrs} label="PRs" />
-        <Stat value={`${formatNumber(Math.round(insights.totalVolume / 1000))}k`} label="lbs moved" />
-      </div>
-      <StatRadar stats={character.stats} />
-      <Showcase
-        states={character.achievements}
-        picked={picks.picked}
-        onOpen={onBadge}
-        empty="Achievements unlock as you train — your first workout earns one."
-      />
-      <button type="button" className={ui.linkRow} onClick={onCatalog}>
-        Achievements · {earned} of {character.achievements.length} <span aria-hidden="true">›</span>
-      </button>
-    </section>
-  )
-}
-
-function Stat({ value, label }: { value: number | string; label: string }) {
-  return (
-    <div>
-      <p className={ui.stat}>{value}</p>
-      <p className={ui.statLabel}>{label}</p>
     </div>
   )
 }
@@ -164,23 +65,15 @@ function sparkValues(e: ExerciseInsight): number[] {
 }
 
 function Lifts({
-  data,
   insights,
-  character,
-  picks,
   onOpen,
-  onCatalog,
+  onOpenMe,
 }: {
-  data: AppData
   insights: Insights
-  character: Character
-  picks: Picks
   onOpen: (id: number) => void
-  onCatalog: () => void
+  onOpenMe: () => void
 }) {
   const [query, setQuery] = useState('')
-  const [badge, setBadge] = useState<string | null>(null)
-  const openBadge = character.achievements.find((a) => a.def.id === badge)
   const q = query.trim().toLowerCase()
   const list = insights.exercises.filter(
     (e) =>
@@ -193,23 +86,7 @@ function Lifts({
 
   return (
     <>
-      <PlayerCard
-        insights={insights}
-        character={character}
-        picks={picks}
-        onBadge={(s) => setBadge(s.def.id)}
-        onCatalog={onCatalog}
-      />
-      {TRACKS.map((t) => (
-        <TrackCard
-          key={t.id}
-          track={t}
-          sessions={data.sessions}
-          achievements={character.achievements}
-          onOpen={(s) => setBadge(s.def.id)}
-        />
-      ))}
-      {openBadge && <AchievementSheet state={openBadge} onClose={() => setBadge(null)} pick={picks} />}
+      <LevelBar xp={insights.xp} onOpen={onOpenMe} />
 
       {recentPrs.length > 0 && (
         <Section title="Latest PRs">

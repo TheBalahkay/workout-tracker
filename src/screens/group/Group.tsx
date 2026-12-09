@@ -5,7 +5,7 @@ import { buildGroupInsights } from '../../data/groupInsights'
 import { formatDuration, formatNumber, plural } from '../../domain/format'
 import { bestsOf } from '../../domain/prs'
 import type { ExerciseLog } from '../../domain/types'
-import { Empty, Section } from '../../ui/common'
+import { Empty, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { COLORS } from '../../ui/constants'
 import { LineChart, type Series } from '../../ui/LineChart'
@@ -18,6 +18,13 @@ import { sharedLifts } from '../../domain/game'
 import { addDays, localDate } from '../../domain/dates'
 import { SessionView } from './SessionView'
 import styles from './group.module.css'
+
+const SECTIONS = [
+  { id: 'feed', label: 'Feed' },
+  { id: 'crew', label: 'Crew' },
+  { id: 'progress', label: 'Progress' },
+] as const
+type GroupSection = (typeof SECTIONS)[number]['id']
 
 const MEMBER_COLORS = [COLORS.accent, COLORS.blue, '#f97316', '#e879f9', '#22d3ee', COLORS.pr]
 
@@ -36,6 +43,8 @@ export default function Group({
   const group = useGroupData()
   const insights = useMemo(() => (group.data ? buildGroupInsights(group.data, data) : null), [group.data, data])
   const exerciseNames = useMemo(() => new Map(data.exercises.map((e) => [e.id, e.name])), [data.exercises])
+  // Kept while you open a workout or profile, so Back returns to the same sub-tab.
+  const [section, setSection] = useState<GroupSection>('feed')
   // null = auto-rotate. Component state, so reopening the tab always starts on auto again.
   const [picked, setPicked] = useState<number | null>(null)
   const [rotation, setRotation] = useState(0)
@@ -45,10 +54,10 @@ export default function Group({
     return [...new Set([...shared, ...insights.popularExercises])].slice(0, 8)
   }, [group.data, data, insights])
   useEffect(() => {
-    if (picked !== null || rotationList.length < 2) return
+    if (section !== 'progress' || picked !== null || rotationList.length < 2) return
     const id = setInterval(() => setRotation((r) => r + 1), 6000)
     return () => clearInterval(id)
-  }, [picked, rotationList.length])
+  }, [section, picked, rotationList.length])
   const [view, setView] = useState<{ kind: 'session' | 'profile'; id: string } | null>(null)
 
   if (group.isPending) return <p className={ui.muted}>Loading the crew…</p>
@@ -99,115 +108,129 @@ export default function Group({
 
   return (
     <div>
-      <BossRaid group={group.data} data={data} colorOf={colorOf} />
-      <ThisWeek group={group.data} data={data} colorOf={colorOf} />
-      <Section title="Wins this week">
-        {insights.wins.length === 0 ? (
-          <Empty>No PRs this week yet. Be the first.</Empty>
-        ) : (
-          <div className={styles.wins}>
-            {insights.wins.map((w) => (
-              <button
-                key={`${w.memberId}-${w.exercise}-${w.date}`}
-                type="button"
-                className={styles.win}
-                onClick={() => {
-                  const id = sessionFor(w.memberId, w.date)
-                  if (id) openSession(id)
-                }}
-              >
-                <span className={`${ui.chip} ${ui.chipPr}`}>PR</span>
-                <span className={styles.winName}>{w.name}</span>
-                <span>{w.exercise}</span>
-                <span className={ui.muted}>
-                  {w.pr.kind === 'time' ? formatDuration(w.pr.value) : formatNumber(w.pr.value)}
-                  {w.pr.kind === 'e1rm'
-                    ? ' e1RM'
-                    : w.pr.kind === 'reps'
-                      ? ' reps'
-                      : w.pr.kind === 'weight'
-                        ? ' lbs'
-                        : ''}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </Section>
-
-      <Section title="Streaks · 2+ sessions a week">
-        <div className={ui.list}>
-          {insights.members.map((m, i) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`${styles.member} ${m.id === me ? styles.me : ''}`}
-              onClick={() => openProfile(m.id)}
-            >
-              <span className={styles.rankNo}>{i + 1}</span>
-              <span className={styles.dot} style={{ background: colorOf.get(m.id) }} />
-              <span className={styles.memberName}>{m.name}</span>
-              <span className={styles.memberMeta}>
-                {m.streak.thisWeek}/2 this week · {plural(m.workoutsThisMonth, 'workout')} / 30d
-              </span>
-              <span className={styles.streakNo}>{m.streak.current}</span>
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Leaderboard">
-        <select
-          className={ui.select}
-          value={picked ?? ''}
-          onChange={(e) => setPicked(e.target.value ? Number(e.target.value) : null)}
-          aria-label="Leaderboard exercise"
-        >
-          <option value="">
-            Auto-rotate{exerciseId !== null && picked === null ? ` · ${exerciseNames.get(exerciseId)}` : ''}
-          </option>
-          {[...insights.logs.keys()]
-            .sort((a, b) => (exerciseNames.get(a) ?? '').localeCompare(exerciseNames.get(b) ?? ''))
-            .map((id) => (
-              <option key={id} value={id}>
-                {exerciseNames.get(id)}
-              </option>
-            ))}
-        </select>
-        {exerciseId !== null && (
-          <Leaderboard byMember={insights.logs.get(exerciseId)} members={insights.members} colorOf={colorOf} me={me} />
-        )}
-      </Section>
-
-      {exerciseId !== null && (
-        <Compare byMember={insights.logs.get(exerciseId)} members={insights.members} colorOf={colorOf} />
-      )}
-
-      <RivalPicker group={group.data} data={data} />
-
-      <Section title="Last 30 days">
-        {insights.feed.length === 0 && <Empty>No workouts in the last 30 days.</Empty>}
-        <div className={ui.list}>
-          {insights.feed.map(({ session, name, prCount }) => (
-            <div key={session.id} className={styles.feedWrap}>
-              <button type="button" className={styles.feedItem} onClick={() => openSession(session.id)}>
-                <span className={styles.dot} style={{ background: colorOf.get(session.profile_id) }} />
-                <div className={styles.feedBody}>
-                  <p>
-                    <strong>{name}</strong> · {session.routine?.name ?? 'Workout'}
-                  </p>
-                  <p className={ui.muted}>
-                    {fmtDay(session.performed_on)} · {plural(session.session_exercises.length, 'exercise')}
-                    {commentCount(session.id) > 0 && ` · ${plural(commentCount(session.id), 'comment')}`}
-                  </p>
+      <Segmented options={SECTIONS} value={section} onChange={setSection} />
+      {section === 'feed' && (
+        <>
+          <Section title="Wins this week">
+            {insights.wins.length === 0 ? (
+              <Empty>No PRs this week yet. Be the first.</Empty>
+            ) : (
+              <div className={styles.wins}>
+                {insights.wins.map((w) => (
+                  <button
+                    key={`${w.memberId}-${w.exercise}-${w.date}`}
+                    type="button"
+                    className={styles.win}
+                    onClick={() => {
+                      const id = sessionFor(w.memberId, w.date)
+                      if (id) openSession(id)
+                    }}
+                  >
+                    <span className={`${ui.chip} ${ui.chipPr}`}>PR</span>
+                    <span className={styles.winName}>{w.name}</span>
+                    <span>{w.exercise}</span>
+                    <span className={ui.muted}>
+                      {w.pr.kind === 'time' ? formatDuration(w.pr.value) : formatNumber(w.pr.value)}
+                      {w.pr.kind === 'e1rm'
+                        ? ' e1RM'
+                        : w.pr.kind === 'reps'
+                          ? ' reps'
+                          : w.pr.kind === 'weight'
+                            ? ' lbs'
+                            : ''}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Section>
+          <Section title="Last 30 days">
+            {insights.feed.length === 0 && <Empty>No workouts in the last 30 days.</Empty>}
+            <div className={ui.list}>
+              {insights.feed.map(({ session, name, prCount }) => (
+                <div key={session.id} className={styles.feedWrap}>
+                  <button type="button" className={styles.feedItem} onClick={() => openSession(session.id)}>
+                    <span className={styles.dot} style={{ background: colorOf.get(session.profile_id) }} />
+                    <div className={styles.feedBody}>
+                      <p>
+                        <strong>{name}</strong> · {session.routine?.name ?? 'Workout'}
+                      </p>
+                      <p className={ui.muted}>
+                        {fmtDay(session.performed_on)} · {plural(session.session_exercises.length, 'exercise')}
+                        {commentCount(session.id) > 0 && ` · ${plural(commentCount(session.id), 'comment')}`}
+                      </p>
+                    </div>
+                    {prCount > 0 && <span className={`${ui.chip} ${ui.chipPr}`}>{prCount} PR</span>}
+                  </button>
+                  <Reactions group={group.data} sessionId={session.id} me={me} />
                 </div>
-                {prCount > 0 && <span className={`${ui.chip} ${ui.chipPr}`}>{prCount} PR</span>}
-              </button>
-              <Reactions group={group.data} sessionId={session.id} me={me} />
+              ))}
             </div>
-          ))}
-        </div>
-      </Section>
+          </Section>
+        </>
+      )}
+      {section === 'crew' && (
+        <>
+          <BossRaid group={group.data} data={data} colorOf={colorOf} />
+          <ThisWeek group={group.data} data={data} colorOf={colorOf} />
+          <Section title="Streaks · 2+ sessions a week">
+            <div className={ui.list}>
+              {insights.members.map((m, i) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`${styles.member} ${m.id === me ? styles.me : ''}`}
+                  onClick={() => openProfile(m.id)}
+                >
+                  <span className={styles.rankNo}>{i + 1}</span>
+                  <span className={styles.dot} style={{ background: colorOf.get(m.id) }} />
+                  <span className={styles.memberName}>{m.name}</span>
+                  <span className={styles.memberMeta}>
+                    {m.streak.thisWeek}/2 this week · {plural(m.workoutsThisMonth, 'workout')} / 30d
+                  </span>
+                  <span className={styles.streakNo}>{m.streak.current}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+        </>
+      )}
+      {section === 'progress' && (
+        <>
+          <Section title="Leaderboard">
+            <select
+              className={ui.select}
+              value={picked ?? ''}
+              onChange={(e) => setPicked(e.target.value ? Number(e.target.value) : null)}
+              aria-label="Leaderboard exercise"
+            >
+              <option value="">
+                Auto-rotate{exerciseId !== null && picked === null ? ` · ${exerciseNames.get(exerciseId)}` : ''}
+              </option>
+              {[...insights.logs.keys()]
+                .sort((a, b) => (exerciseNames.get(a) ?? '').localeCompare(exerciseNames.get(b) ?? ''))
+                .map((id) => (
+                  <option key={id} value={id}>
+                    {exerciseNames.get(id)}
+                  </option>
+                ))}
+            </select>
+            {exerciseId !== null && (
+              <Leaderboard
+                byMember={insights.logs.get(exerciseId)}
+                members={insights.members}
+                colorOf={colorOf}
+                me={me}
+              />
+            )}
+          </Section>
+
+          {exerciseId !== null && (
+            <Compare byMember={insights.logs.get(exerciseId)} members={insights.members} colorOf={colorOf} />
+          )}
+          <RivalPicker group={group.data} data={data} />
+        </>
+      )}
     </div>
   )
 }

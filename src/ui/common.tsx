@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { rankColor, WIP_TAGS } from './constants'
+import { rankColor } from './constants'
 import styles from './common.module.css'
 
 export function BackHeader({ title, onBack, action }: { title: string; onBack: () => void; action?: ReactNode }) {
@@ -97,7 +97,6 @@ export function RoutineTags({ tags }: { tags: string[] }) {
           {t}
         </span>
       ))}
-      {tags.some((t) => WIP_TAGS.has(t)) && <WipBadge />}
     </span>
   )
 }

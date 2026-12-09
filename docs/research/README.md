@@ -1,0 +1,13 @@
+# Research log
+
+Findings behind product decisions, so they don't need to be re-researched. One file per topic;
+each fact carries its source. Add a dated section when a topic is revisited, and a short
+"Decisions for Iron" list where the research changed what we built.
+
+| File | Topic |
+| --- | --- |
+| [achievements.md](achievements.md) | Badge catalogs, tiers, showcases, motivation research (v3 step 1) |
+| [information-architecture.md](information-architecture.md) | Menus, sub-tabs, profile hubs (v3 step 2) |
+| [social.md](social.md) | Kudos, opt-in comparison |
+| [crews.md](crews.md) | Small-group co-op, visible individual effort |
+| [landmarks-and-recovery.md](landmarks-and-recovery.md) | Landmark step counts, recovery-path sources |

@@ -271,6 +271,9 @@ export function sharedLifts(sessions: RaidSession[], since: string): number[] {
     .map(([id]) => id)
 }
 
+/** Routine tags that mark recovery work (older routines use 'rehab'). */
+export const RECOVERY_TAGS = new Set(['recovery', 'rehab', 'injury recovery'])
+
 export interface Superlative {
   id: string
   title: string
@@ -360,8 +363,9 @@ export function superlatives(
   if (late && late[1] >= 20)
     out.push({ id: 'late', title: 'Night Owl', memberId: late[0], detail: `started at ${clock(late[1])}` })
 
-  const grit = inWeek.find((s) => s.routineTags.some((t) => t === 'rehab' || t === 'injury recovery'))
-  if (grit) out.push({ id: 'grit', title: 'Rehab Grit', memberId: grit.memberId, detail: 'put in the recovery work' })
+  const grit = inWeek.find((s) => s.routineTags.some((t) => RECOVERY_TAGS.has(t)))
+  if (grit)
+    out.push({ id: 'grit', title: 'Recovery Grit', memberId: grit.memberId, detail: 'put in the recovery work' })
   return out
 }
 

@@ -30,7 +30,7 @@ const CATEGORIES = [
   { id: 'strength', label: 'Strength — progress weight' },
   { id: 'amrap', label: 'AMRAP — beat your reps' },
   { id: 'conditioning', label: 'Conditioning — no auto progression' },
-  { id: 'rehab', label: 'Rehab / mobility' },
+  { id: 'rehab', label: 'Recovery / mobility' },
 ]
 
 interface Props {

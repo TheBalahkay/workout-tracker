@@ -4,8 +4,8 @@ import type { AppData, AppIndex, Routine } from '../../data/appData'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, useApi, type RoutineItemInput } from '../../data/mutations'
 import { QuickExercise } from '../../ui/QuickExercise'
-import { ROUTINE_TAG_SUGGESTIONS, WIP_TAGS } from '../../ui/constants'
-import { BackHeader, Empty, Section, WipBadge } from '../../ui/common'
+import { ROUTINE_TAG_SUGGESTIONS } from '../../ui/constants'
+import { BackHeader, Empty, Section } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { Stepper } from '../../ui/Stepper'
 import styles from './more.module.css'
@@ -171,11 +171,6 @@ export function RoutineEditor({ data, index, routine, onDone }: Props) {
               Add
             </button>
           </div>
-          {tags.some((t) => WIP_TAGS.has(t)) && (
-            <p className={styles.hint}>
-              <WipBadge /> Rehab-style routines are a work in progress — we'll keep shaping how they work.
-            </p>
-          )}
         </div>
       </div>
 

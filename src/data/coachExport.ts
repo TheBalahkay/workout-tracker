@@ -19,8 +19,8 @@ export const COACH_PRESETS = [
   },
   {
     id: 'rehab',
-    label: 'Rehab & pain-free return',
-    ask: 'Look at my pain notes and rehab work. Suggest training modifications and a gradual, conservative plan to keep training while things settle. Remind me to see a professional where appropriate — do not diagnose.',
+    label: 'Recovery & pain-free return',
+    ask: 'Look at my pain notes and recovery work. Suggest training modifications and a gradual, conservative plan to keep training while things settle. Remind me to see a professional where appropriate — do not diagnose.',
   },
   { id: 'custom', label: 'My own goal', ask: '' },
 ] as const
@@ -141,14 +141,14 @@ export function buildCoachPrompt({ data, index, insights, window, preset, custom
   )
   const pain = data.painLogs.filter((l) => l.logged_on >= from && l.logged_on <= anchor && l.rating > 0)
   if (pain.length || notes.length || data.rehabTracks.length) {
-    out.push('## Pain & rehab (my own notes)')
+    out.push('## Pain & recovery (my own notes)')
     for (const n of notes) out.push(`- Pattern: ${n.message}`)
     for (const l of pain)
       out.push(`- ${l.logged_on} ${index.name(l.exercise_id)}: ${l.rating}/10${l.note ? ` — ${l.note}` : ''}`)
     for (const t of data.rehabTracks) {
       const step = t.steps[t.current_step]
       out.push(
-        `- Rehab track "${t.title}" (${t.body_area}), step ${t.current_step + 1}/${t.steps.length}: ${step?.name ?? ''} — ${step?.prescription ?? ''}`,
+        `- Recovery path "${t.title}" (${t.body_area}), step ${t.current_step + 1}/${t.steps.length}: ${step?.name ?? ''} — ${step?.prescription ?? ''}`,
       )
     }
     out.push('')

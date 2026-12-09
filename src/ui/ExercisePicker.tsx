@@ -16,7 +16,7 @@ const KINDS = [
   { id: 'all', label: 'All' },
   { id: 'strength', label: 'Strength' },
   { id: 'cardio', label: 'Cardio' },
-  { id: 'rehab', label: 'Rehab' },
+  { id: 'rehab', label: 'Recovery' },
   { id: 'other', label: 'Other' },
 ] as const
 type Kind = (typeof KINDS)[number]['id']

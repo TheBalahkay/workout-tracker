@@ -26,16 +26,13 @@ export const VOLUME_COLORS = {
 export const ROUTINE_TAG_SUGGESTIONS = [
   'strength',
   'hypertrophy',
-  'rehab',
+  'recovery',
   'injury recovery',
   'mobility',
   'arm specialization',
   'conditioning',
   'home',
 ] as const
-
-/** Tags whose features are still being designed — shown with a WIP badge. */
-export const WIP_TAGS = new Set(['rehab', 'injury recovery'])
 
 export const THEMES = [
   { id: 'iron', label: 'Iron', bg: '#0f0f13', accent: '#c8f135' },

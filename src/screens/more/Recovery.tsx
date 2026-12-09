@@ -25,7 +25,7 @@ interface Props {
   onBack: () => void
 }
 
-export function Rehab({ data, onBack }: Props) {
+export function Recovery({ data, onBack }: Props) {
   const [view, setView] = useState<'list' | 'custom' | string>('list')
   const track = data.rehabTracks.find((t) => t.id === view)
 
@@ -34,9 +34,9 @@ export function Rehab({ data, onBack }: Props) {
 
   return (
     <div>
-      <BackHeader title="Rehab" onBack={onBack} />
+      <BackHeader title="Recovery" onBack={onBack} />
       <p className={styles.hint}>
-        <WipBadge /> Rehab is a work in progress. Private to you — friends never see rehab or pain data.
+        <WipBadge /> Recovery is a work in progress. Private to you — friends never see recovery or pain data.
       </p>
 
       {data.rehabTracks.length > 0 && (

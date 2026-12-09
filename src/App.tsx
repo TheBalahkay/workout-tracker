@@ -5,7 +5,7 @@ import { useAuth, type Profile } from './auth/useAuth'
 import { buildIndex, useAppData, type Session } from './data/appData'
 import { buildInsights } from './data/insights'
 import { History } from './screens/History'
-import { More } from './screens/more/More'
+import { More, type MorePage } from './screens/more/More'
 import { Today } from './screens/Today'
 import { SupportLink } from './ui/SupportLink'
 import { unseenReleases } from './content/changelog'
@@ -68,6 +68,8 @@ function useOutboxSync() {
 
 function Shell({ profile, email }: { profile: Profile; email: string }) {
   const [tab, setTab] = useState<TabId>('today')
+  // Which More page opens when the More tab mounts (the tab bar always lands on the menu).
+  const [morePage, setMorePage] = useState<MorePage>('menu')
   const [result, setResult] = useState<WorkoutResult | null>(null)
   const { data, error, refetch } = useAppData(profile.id)
   const index = useMemo(() => (data ? buildIndex(data) : null), [data])
@@ -118,11 +120,22 @@ function Shell({ profile, email }: { profile: Profile; email: string }) {
       case 'history':
         return <History data={data} index={index} insights={insights} onEdit={editSession} />
       case 'progress':
-        return <Progress data={data} index={index} insights={insights} />
+        return (
+          <Progress
+            data={data}
+            index={index}
+            insights={insights}
+            onOpenMe={() => {
+              setMorePage('me')
+              setTab('more')
+              window.scrollTo({ top: 0 })
+            }}
+          />
+        )
       case 'group':
         return <Group data={data} index={index} onStartWorkout={() => setTab('today')} />
       case 'more':
-        return <More data={data} index={index} insights={insights} email={email} />
+        return <More data={data} index={index} insights={insights} email={email} initialPage={morePage} />
     }
   }
 
@@ -151,6 +164,7 @@ function Shell({ profile, email }: { profile: Profile; email: string }) {
             aria-current={t.id === tab ? 'page' : undefined}
             onClick={() => {
               setTab(t.id)
+              setMorePage('menu')
               window.scrollTo({ top: 0 })
             }}
           >

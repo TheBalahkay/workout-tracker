@@ -20,7 +20,7 @@ export interface PainNote {
 }
 
 const SUGGESTIONS =
-  'Consider adjusting your form, dropping the load for a couple of weeks, adding some lighter rehab work, or swapping the exercise.'
+  'Consider adjusting your form, dropping the load for a couple of weeks, adding some lighter recovery work, or swapping the exercise.'
 
 /**
  * Observational notes only — never a diagnosis.

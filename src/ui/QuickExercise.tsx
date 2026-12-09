@@ -85,7 +85,7 @@ export function QuickExercise({ profileId, onCreated, onCancel }: Props) {
           <option value="strength">Strength</option>
           <option value="amrap">AMRAP</option>
           <option value="conditioning">Conditioning</option>
-          <option value="rehab">Rehab / mobility</option>
+          <option value="rehab">Recovery / mobility</option>
         </select>
       </div>
       <div className={styles.grid2}>

@@ -67,7 +67,9 @@ one-off generated `archive/victor_runs.sql` (deterministic UUIDs, idempotent).
 ## Research
 
 Web research runs through the `web-research` skill (`~/.config/devin/skills/web-research/`), which
-drives a cmux browser pane. Notes from past research are kept in `archive/research-*.md` (local only).
+drives a cmux browser pane. **Log every load-bearing finding (with its source) in `docs/research/`** —
+one file per topic, indexed in `docs/research/README.md`, committed — so research never has to be redone.
+End each topic with a short "Decisions for Iron" list. Never put personal data in those notes.
 
 ## Code layout
 
@@ -91,12 +93,12 @@ drives a cmux browser pane. Notes from past research are kept in `archive/resear
   `pain.ts` (observational pain-pattern notes, threshold 3/10), `rehab.ts` (placeholder ladders +
   comfort-gated suggestions). `src/data/coachExport.ts` builds the Gemini prompt. Volume settings live
   in `profiles.preferences.volume`. UI: `src/ui/BodyMap.tsx`, `PainPicker.tsx`, `SupportLink.tsx`;
-  screens `progress/Muscles.tsx`, `more/Coach.tsx`, `more/Rehab.tsx`; `workout/RehabBlock.tsx`.
+  screens `progress/Muscles.tsx`, `more/Coach.tsx`, `more/Recovery.tsx`; `workout/RehabBlock.tsx`.
 - Health data (`pain_logs`, `rehab_tracks`, `rehab_logs`) is owner-only by RLS; `save_session` writes
   per-exercise pain and session rehab logs atomically. Never surface it in Group or shared views.
 - Social + content: `comments` (group-readable; author or workout owner deletes; `session_exercise_id`
   deliberately has no FK because `save_session` replaces exercise rows), `resources` (admin-managed
-  library, More → Resources), `routines.tags` (WIP badge for `rehab` / `injury recovery`),
+  library, More → Resources), `routines.tags` (`RECOVERY_TAGS` in game.ts = recovery / rehab / injury recovery),
   `profiles.bio` + `show_split` (profile pages in Group). Group feed shows the last 30 days.
 - Admins manage the invite list in-app (More → Invite friends); `members` has admin-only RLS.
 - Ko-fi `SupportLink` renders once in the app shell footer, hidden during an active workout.
@@ -172,7 +174,7 @@ Themes: `data-theme` on <html> (iron/ember/ocean/grape/light) via `applyTheme()`
 Use `var(--accent)` / `color-mix(...)` for accent tints, never hard-coded lime.
 Later / maybe a companion app: pixel avatar, quests.
 
-## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; step 1 done 2026-12-08)
+## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; steps 1–2 done 2026-12-08)
 
 Why: features were added one request at a time and feel bolted on. Principles the owner wants:
 1. **You vs. you first** — progress is framed against your own past, not others.
@@ -181,14 +183,16 @@ Why: features were added one request at a time and feel bolted on. Principles th
 3. **Recognition costs one tap** (Strava kudos pattern); anything more is a deliberate second step.
 4. **Everything is explainable** — every badge/stat/tag has an "i" sheet (what it means, how earned).
 5. **One home per concept.**
-Research notes: `archive/research-social-2026-12-08.md`, `archive/research-crews-2026-12-08.md`,
-`archive/research-achievements-2026-12-08.md`.
+Research notes: `docs/research/` (social, crews, achievements, information-architecture).
 
 Screenshots without signing in: `archive/preview.html` (local only) is a 390×844 phone frame around
 `archive/app.html`, which fakes auth + Supabase with `archive/preview-fixture.json` (adds a stair
 session, sex = male; writes to `profiles` are applied in memory). With `npm run dev` running, open
-`http://localhost:5173/workout-tracker/archive/preview.html` in the cmux browser. The fixture is
-from 2026-09, so streak/consistency read 0.
+`http://localhost:5173/workout-tracker/archive/preview.html?h=1900` in the cmux browser (`h` = frame
+height; tall frames + scrolling the outer page capture whole screens). Fixture dates are shifted so the
+latest workout was yesterday. The cmux pane counts as a hidden document (rAF paused), so the harness
+polyfills `requestAnimationFrame` with a timer and disables CSS animations — otherwise charts and
+sheets render blank. `archive/shot.sh open|tap "Label"|snap name|scroll px|close` drives it.
 
 Build order (owner approved; do one step per session, screenshot before/after each screen):
 1. ~~**Achievements system**~~ (DONE) — catalog with description, how earned, date, next-tier progress; user
@@ -197,7 +201,9 @@ Build order (owner approved; do one step per session, screenshot before/after ea
    `TITLES` (src/domain/game.ts) and landmark climbs fold into it. Profile display settings: show/hide
    activity tracks (landmark climbs), stat web, split. Activity tracks are a generic structure so
    rowing (m) and run/walk (mi) landmarks can be added later (step 5).
-2. **IA clean-up** — More grouped into sections: You (profile & achievements, customize) / Training
+2. ~~**IA clean-up**~~ (DONE: `more/Me.tsx` is the home of level/stats/achievements/tracks + Edit
+   profile; Progress shows `LevelBar` → Me via App's `morePage`; Group has a Feed / Crew / Progress
+   `Segmented`; user-facing "Rehab" → "Recovery", data values unchanged) — More grouped into sections: You (profile & achievements, customize) / Training
    (routines & split, exercise library, Recovery) / Learn (Learn, resources, coach) / App (what's
    new, feedback, invites[admin], sign out). Group split into sub-tabs **Feed / Crew / Progress**.
    Move level card + stat web from Progress to the profile ("Me"); Progress keeps a slim level bar.

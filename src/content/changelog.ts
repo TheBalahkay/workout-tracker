@@ -9,6 +9,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 11,
+    date: '2026-12-08',
+    title: 'Easier to find things',
+    items: [
+      'New Me page (More → Me): your level, stats, stat web, achievements, landmark climbs and profile in one place.',
+      'Progress keeps a slim level bar — tap it to jump to Me.',
+      'More is grouped into You, Training, Learn and App.',
+      'Group has three tabs: Feed (wins and workouts), Crew (boss raid, this week, streaks) and Progress (leaderboard and compare).',
+      'Rehab is now called Recovery everywhere.',
+    ],
+  },
+  {
     id: 10,
     date: '2026-12-08',
     title: 'Achievements',
