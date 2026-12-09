@@ -231,6 +231,30 @@ Build order (owner approved; do one step per session, screenshot before/after ea
 5. **More activity tracks** — rowing and run/walk landmarks with researched distances (use the
    web-research skill; verify Gemini numbers, e.g. its Kilimanjaro/Everest step counts are unchecked).
 
+Step 4 starting points: the Group **Crew** sub-tab (step 2) already holds BossRaid, ThisWeek and
+Streaks — scope those to the selected crew. Kudos and the improvement leaderboard are group-wide today.
+Crew research: `docs/research/crews.md` (thin — do a deep pass first and extend it).
+
+### Session workflow (how steps 1–3 were run; keep doing it this way)
+1. Research with the web-research skill (`read`/`deep` real sources, not snippets); log findings +
+   sources + a "Decisions for Iron" list in `docs/research/<topic>.md` and index it in its README.
+2. Before screenshots of every screen you'll touch, using the preview harness above.
+3. Build; domain logic in `src/domain/` with tests; schema changes via the Database workflow.
+4. After screenshots; a changelog entry at the top of `src/content/changelog.ts`; update this file.
+5. `npm run check` + `npm run build`, commit as the owner, push, then confirm the deploy run:
+   `GH_TOKEN="$(gh auth token --user TheBalahkay)" git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main`
+   `GH_TOKEN="$(gh auth token --user TheBalahkay)" gh run list --repo TheBalahkay/workout-tracker --limit 1`
+The preview harness and `archive/shot.sh` are local-only (gitignored) on the owner's Mac; on another
+machine, rebuild them from the description above.
+
+Waiting on the owner (device checks):
+- The iOS tab-bar/sheet fix (`e98dbd2`) is deployed but unconfirmed on a phone. If the bar still floats,
+  get the iOS version and whether it starts after typing or after a sheet; update
+  `docs/research/pwa-fixed-tab-bar.md`.
+- Kudos long-press was only simulated (contextmenu) in the preview; confirm on a real phone.
+- `db advisors` warns "Leaked password protection disabled" — goes away when email sign-in is turned
+  off (below); not a schema issue.
+
 Other open items: owner to review the three draft creator-inspired recovery paths (`reviewed:
 false`); "crew relay climbs" idea (pool steps toward big climbs) — fits step 4/5; next-morning pain
 check-in for recovery; photo proof on cardio (later, opt-in); owner still needs to turn off email
