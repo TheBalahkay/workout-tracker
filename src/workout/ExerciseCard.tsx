@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatDuration, formatSets, goalHint } from '../domain/format'
 import { nextGoal } from '../domain/progression'
-import { estimateOneRepMax } from '../domain/strength'
+import { beats, metricValue, type PastYou } from '../domain/compare'
 import type { ExerciseConfig, ExerciseLog } from '../domain/types'
 import { PainPicker } from '../ui/PainPicker'
 import { Stepper } from '../ui/Stepper'
@@ -19,8 +19,8 @@ interface Props {
   onRemove: () => void
   /** Pattern note when pain has been logged on this exercise recently. */
   painWarning?: string
-  /** Your rival's best e1RM on this lift. */
-  ghost?: { name: string; e1rm: number }
+  /** Your own best on this lift from about a month ago. */
+  pastYou?: PastYou
   /** Default measurement for cardio ('min') exercises. */
   cardioMetric?: CardioMetric | null
 }
@@ -32,6 +32,16 @@ const parseDuration = (text: string) => {
 }
 const formatTime = (n: number | null) => (n ? formatDuration(n) : '')
 
+const shortDate = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+
+const pastLabel = (p: PastYou) =>
+  p.metric === 'e1rm'
+    ? `e1RM ${Math.round(p.value)}`
+    : p.metric === 'reps'
+      ? `${p.value} reps`
+      : formatDuration(p.value)
+
 export function ExerciseCard({
   exercise,
   config,
@@ -41,7 +51,7 @@ export function ExerciseCard({
   onChange,
   onRemove,
   painWarning,
-  ghost,
+  pastYou,
   cardioMetric,
 }: Props) {
   const [showNotes, setShowNotes] = useState(exercise.notes !== '')
@@ -100,12 +110,16 @@ export function ExerciseCard({
           {last && <span className={styles.last}>Last {formatSets(config, last.sets)}</span>}
           {exercise.prExcludedReason && <span className={styles.last}>No PR · {exercise.prExcludedReason}</span>}
           {exercise.pain && <span className={styles.painBadge}>Pain {exercise.pain.rating}/10</span>}
-          {ghost &&
-            (exercise.sets.some((x) => x.done && (estimateOneRepMax(x.weight ?? 0, x.reps ?? 0) ?? 0) > ghost.e1rm) ? (
-              <span className={styles.ghostBeat}>Beat {ghost.name}!</span>
+          {pastYou &&
+            (beats(
+              pastYou.metric,
+              metricValue(pastYou.metric, [{ sets: exercise.sets.filter((x) => x.done) }]),
+              pastYou.value,
+            ) ? (
+              <span className={styles.pastBeat}>You beat last month’s you!</span>
             ) : (
               <span className={styles.last}>
-                Ghost {ghost.name}: e1RM {Math.round(ghost.e1rm)}
+                Past you ({shortDate(pastYou.date)}): {pastLabel(pastYou)} · beat last month’s you!
               </span>
             ))}
         </div>

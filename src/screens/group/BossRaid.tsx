@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { AppData } from '../../data/appData'
 import type { GroupData } from '../../data/groupData'
-import { api, useApi } from '../../data/mutations'
 import { localDate } from '../../domain/dates'
 import { bossRaid } from '../../domain/game'
 import { groupGameData } from '../../data/groupGame'
@@ -46,34 +45,6 @@ export function BossRaid({ group, data, colorOf }: { group: GroupData; data: App
           </div>
         )}
       </div>
-    </Section>
-  )
-}
-
-/** Pick a friend whose best lifts show up as a "ghost" to beat during your workouts. */
-export function RivalPicker({ group, data }: { group: GroupData; data: AppData }) {
-  const save = useApi(api.updateProfile)
-  const prefs = (data.profile.preferences ?? {}) as { rival?: string }
-  const friends = group.profiles.filter((p) => p.id !== data.profile.id)
-  if (!friends.length) return null
-  return (
-    <Section title="Ghost rival">
-      <select
-        className={ui.select}
-        value={prefs.rival ?? ''}
-        onChange={(e) =>
-          save.mutate([data.profile.id, { preferences: { ...prefs, rival: e.target.value || undefined } }])
-        }
-        aria-label="Ghost rival"
-      >
-        <option value="">No rival</option>
-        {friends.map((f) => (
-          <option key={f.id} value={f.id}>
-            Race {f.display_name}
-          </option>
-        ))}
-      </select>
-      <p className={ui.muted}>Their best on each lift shows during your workout. Beat it and the card says so.</p>
     </Section>
   )
 }

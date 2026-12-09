@@ -162,19 +162,26 @@ Game mechanics (built, `src/domain/game.ts`, all derived from logged data):
 - Activity tracks (`src/domain/landmarks.ts`): `ActivityTrack` = unit + verb + `measure(set)` +
   landmarks; `TRACKS` drives `TrackCard` and landmark achievements. Add rowing/run tracks there.
 - Weekly boss raid in Group (HP = 30 × members active in the last 4 weeks; 1 damage per working
-  set, 2 on a target-hit lift). Ghost rival = `profiles.preferences.rival`; shown on workout cards.
+  set, 2 on a target-hit lift). (The ghost rival was removed in v3 step 3; stale `preferences.rival`
+  keys may remain in the DB and are ignored.)
+- You vs. past you (`src/domain/compare.ts`): `pastYou()` = your best single session ~3–5 weeks ago
+  (fallback: latest before that), shown only on your own workout cards; `improvement()` = % vs. your
+  first session (or `pr_since`), the default Group leaderboard and compare chart. Absolute bests are a toggle.
 - Recovery shields (`streak_shields`, group-readable): a week that neither breaks nor extends a
   streak; requires 2 rehab days that week, max 2 per 8 weeks.
 Group fun: This Week chart + weekly superlatives (`weekSeries`, `superlatives`), shared-lift
-leaderboard auto-rotation (6 s, resets to auto on remount), `reactions` table (group-readable), squad
+leaderboard auto-rotation (6 s, resets to auto on remount), `reactions` table (group-readable; `kudos` is the one-tap reaction, long-press opens fire/muscle/shield/skull + Comment; SessionView shows the full row), squad
 combo raising boss tier (+25% HP per tier, max 5). `src/data/groupGame.ts` adapts group data.
+iOS installed-app viewport: `src/lib/viewport.ts` heals a viewport stuck short (keyboard / dialogs /
+long background) and the root is 100vh in standalone; sheets size with `%` of their fixed box, never
+`dvh`. Evidence and sources: `docs/research/pwa-fixed-tab-bar.md` (confirm on device after changes).
 PWA updates: `registerType: 'prompt'` + `src/ui/UpdatePrompt.tsx` banner; `lazyWithReload` reloads
 once on a missing chunk; `ErrorBoundary` wraps tabs. Never switch back to autoUpdate.
 Themes: `data-theme` on <html> (iron/ember/ocean/grape/light) via `applyTheme()`, saved per device.
 Use `var(--accent)` / `color-mix(...)` for accent tints, never hard-coded lime.
 Later / maybe a companion app: pixel avatar, quests.
 
-## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; steps 1–2 done 2026-12-08)
+## NEXT UP: v3 cohesion pass (decided with owner 2026-12-08; steps 1–3 done 2026-12-08)
 
 Why: features were added one request at a time and feel bolted on. Principles the owner wants:
 1. **You vs. you first** — progress is framed against your own past, not others.
@@ -210,7 +217,7 @@ Build order (owner approved; do one step per session, screenshot before/after ea
    The achievements catalog currently opens from Progress (player card) and your Group profile —
    move its entry point to Me, and update the "picked in Progress → Achievements" hint in More → Profile.
    Rename rehab surfaces consistently to **Recovery**; WIP badge only inside Recovery.
-3. **Positive-first changes** — remove ghost rival (`preferences.rival`, `ghostBest`, RivalPicker)
+3. ~~**Positive-first changes**~~ (DONE; Heavy Hitter dropped, superlatives never rank absolute load) — remove ghost rival (`preferences.rival`, `ghostBest`, RivalPicker)
    and replace with **"Past you"**: each workout card shows your own best from ~4 weeks ago with
    "Beat last month's you!". Reactions: single kudos button + count; **long-press** opens a bubble
    with the other emoji + Comment. Leaderboard defaults to **% improvement since you started**;

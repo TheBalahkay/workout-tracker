@@ -9,6 +9,19 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    id: 12,
+    date: '2026-12-08',
+    title: 'You vs. past you',
+    items: [
+      'Past you: every lift in a workout shows your own best from about a month ago — beat it and the card cheers.',
+      'Kudos in one tap. Long-press it for the other reactions or to comment.',
+      'The leaderboard now ranks % improvement since you started a lift. Best lift is one tap away.',
+      'Compare progress charts everyone against their own starting point.',
+      'The ghost rival and the Heavy Hitter award are gone.',
+      'Fixed the tab bar and sheets floating up the screen in the installed app.',
+    ],
+  },
+  {
     id: 11,
     date: '2026-12-08',
     title: 'Easier to find things',

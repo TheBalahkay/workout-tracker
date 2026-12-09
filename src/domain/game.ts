@@ -2,7 +2,6 @@
 // hard to farm: XP and boss damage come from real working sets, capped per muscle per week.
 import { addDays, weekStart } from './dates'
 import type { MuscleId, MuscleWeights } from './muscles'
-import { estimateOneRepMax } from './strength'
 import type { LoggedSet, Unit } from './types'
 
 /** A working set: 3+ reps (or a timed effort) at ≥40% of your best weight for that lift. */
@@ -209,16 +208,6 @@ export function bossRaid(
   return { week, boss: BOSSES[index], tier, hp, damage: Math.min(damage, hp), defeated: damage >= hp, byMember }
 }
 
-/** Best e1RM a rival had on a lift before a date — the "ghost" to beat. */
-export function ghostBest(rivalLogs: { performedOn: string; sets: LoggedSet[] }[], before: string): number {
-  let best = 0
-  for (const l of rivalLogs) {
-    if (l.performedOn >= before) continue
-    for (const s of l.sets) best = Math.max(best, estimateOneRepMax(s.weight ?? 0, s.reps ?? 0) ?? 0)
-  }
-  return best
-}
-
 // ── Recovery shields ────────────────────────────────────────────────────────
 export const SHIELD_RULES = { rehabDaysNeeded: 2, maxPer8Weeks: 2 } as const
 
@@ -281,7 +270,7 @@ export interface Superlative {
   detail: string
 }
 
-/** Fun weekly awards that celebrate effort, not just all-time PRs. */
+/** Fun weekly awards that celebrate effort and consistency, never absolute load (no "heaviest lift"). */
 export function superlatives(
   sessions: WeekSession[],
   week: string,
@@ -291,17 +280,6 @@ export function superlatives(
   const out: Superlative[] = []
   const top = <T>(items: [string, number, T][], pick: 'max' | 'min') =>
     items.length ? items.reduce((a, b) => ((pick === 'max' ? b[1] > a[1] : b[1] < a[1]) ? b : a)) : null
-
-  const heaviest = top(
-    inWeek.flatMap((s) =>
-      s.logs
-        .filter((l) => l.unit === 'lbs' || l.unit === 'kg')
-        .flatMap((l) => l.sets.map((x) => [s.memberId, x.weight ?? 0, x.reps] as [string, number, number | null])),
-    ),
-    'max',
-  )
-  if (heaviest && heaviest[1] > 0)
-    out.push({ id: 'heavy', title: 'Heavy Hitter', memberId: heaviest[0], detail: `${heaviest[1]} lbs top set` })
 
   const perMember = new Map<string, { sets: number; onTarget: number; cardio: number }>()
   for (const s of inWeek) {

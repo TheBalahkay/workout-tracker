@@ -423,6 +423,85 @@ button.feedItem {
   font-weight: 700;
 }
 
+.kudosWrap {
+  position: relative;
+}
+
+.reactions .kudos {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  /* Long-press opens our bubble, not iOS's text callout. */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.reactionSummary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.bubbleBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  border: 0;
+  background: transparent;
+}
+
+.reactions .bubbleBackdrop {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 31;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 99px;
+  background: var(--bg-raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  animation: bubble 0.15s ease-out;
+}
+
+@keyframes bubble {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+
+.reactions .bubble button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  font-size: 22px;
+}
+
+.reactions .bubble button[aria-checked='true'] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.reactions .bubble .bubbleComment {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .feedWrap {
   display: flex;
   flex-direction: column;

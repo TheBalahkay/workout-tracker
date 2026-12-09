@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { PR_LABEL } from '../../domain/format'
 import type { AppData, AppIndex } from '../../data/appData'
 import { api, useApi } from '../../data/mutations'
@@ -22,10 +23,26 @@ interface Props {
   onStartWorkout: () => void
   onBack: () => void
   onOpenProfile: (memberId: string) => void
+  /** Opened from "Comment" in the reaction bubble. */
+  scrollToComments?: boolean
 }
 
 /** Anyone's workout, read-only, with PR badges and the comment thread. */
-export function SessionView({ session, group, insights, data, index, onStartWorkout, onBack, onOpenProfile }: Props) {
+export function SessionView({
+  session,
+  group,
+  insights,
+  data,
+  index,
+  onStartWorkout,
+  onBack,
+  onOpenProfile,
+  scrollToComments,
+}: Props) {
+  const commentsRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (scrollToComments) commentsRef.current?.scrollIntoView({ block: 'start' })
+  }, [scrollToComments])
   const names = new Map(group.profiles.map((p) => [p.id, p.display_name]))
   const exercises = new Map(data.exercises.map((e) => [e.id, e]))
   const date = new Date(`${session.performed_on}T12:00:00`).toLocaleDateString('en-US', {
@@ -44,7 +61,7 @@ export function SessionView({ session, group, insights, data, index, onStartWork
         · {date}
       </p>
 
-      <Reactions group={group} sessionId={session.id} me={data.profile.id} />
+      <Reactions group={group} sessionId={session.id} me={data.profile.id} full />
       <div className={ui.list} style={{ marginTop: 12 }}>
         {session.session_exercises.map((se) => {
           const exercise = exercises.get(se.exercise_id)
@@ -79,6 +96,7 @@ export function SessionView({ session, group, insights, data, index, onStartWork
         onStartWorkout={onStartWorkout}
       />
 
+      <div ref={commentsRef} style={{ scrollMarginTop: 80 }} />
       <Comments
         sessionId={session.id}
         sessionOwnerId={session.profile_id}

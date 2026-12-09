@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AppData, AppIndex } from '../../data/appData'
-import { useGroupData } from '../../data/groupData'
+import { memberConfig, useGroupData } from '../../data/groupData'
 import { buildGroupInsights } from '../../data/groupInsights'
 import { formatDuration, formatNumber, plural } from '../../domain/format'
 import { bestsOf } from '../../domain/prs'
-import type { ExerciseLog } from '../../domain/types'
+import { improvement } from '../../domain/compare'
+import type { ExerciseLog, Unit } from '../../domain/types'
 import { Empty, Section, Segmented } from '../../ui/common'
 import ui from '../../ui/common.module.css'
 import { COLORS } from '../../ui/constants'
 import { LineChart, type Series } from '../../ui/LineChart'
-import { BossRaid, RivalPicker } from './BossRaid'
+import { BossRaid } from './BossRaid'
 import { ProfilePage } from './ProfilePage'
 import { Reactions } from './Reactions'
 import { ThisWeek } from './ThisWeek'
@@ -25,6 +26,12 @@ const SECTIONS = [
   { id: 'progress', label: 'Progress' },
 ] as const
 type GroupSection = (typeof SECTIONS)[number]['id']
+
+const BOARDS = [
+  { id: 'improvement', label: '% improvement' },
+  { id: 'best', label: 'Best lift' },
+] as const
+type Board = (typeof BOARDS)[number]['id']
 
 const MEMBER_COLORS = [COLORS.accent, COLORS.blue, '#f97316', '#e879f9', '#22d3ee', COLORS.pr]
 
@@ -45,6 +52,14 @@ export default function Group({
   const exerciseNames = useMemo(() => new Map(data.exercises.map((e) => [e.id, e.name])), [data.exercises])
   // Kept while you open a workout or profile, so Back returns to the same sub-tab.
   const [section, setSection] = useState<GroupSection>('feed')
+  // Improvement (you vs. your own start) is the default; absolute bests are opt-in.
+  const [board, setBoard] = useState<Board>('improvement')
+  const exerciseUnits = useMemo(() => new Map(data.exercises.map((e) => [e.id, e.unit as Unit])), [data.exercises])
+  const unitOf = (id: number) => exerciseUnits.get(id)
+  const configFor = useMemo(
+    () => (group.data ? memberConfig(group.data, new Map(data.exercises.map((e) => [e.id, e]))) : () => null),
+    [group.data, data.exercises],
+  )
   // null = auto-rotate. Component state, so reopening the tab always starts on auto again.
   const [picked, setPicked] = useState<number | null>(null)
   const [rotation, setRotation] = useState(0)
@@ -58,13 +73,13 @@ export default function Group({
     const id = setInterval(() => setRotation((r) => r + 1), 6000)
     return () => clearInterval(id)
   }, [section, picked, rotationList.length])
-  const [view, setView] = useState<{ kind: 'session' | 'profile'; id: string } | null>(null)
+  const [view, setView] = useState<{ kind: 'session' | 'profile'; id: string; comment?: boolean } | null>(null)
 
   if (group.isPending) return <p className={ui.muted}>Loading the crew…</p>
   if (!insights || !group.data) return <Empty>Couldn’t load the group. Check your connection.</Empty>
 
-  const openSession = (id: string) => {
-    setView({ kind: 'session', id })
+  const openSession = (id: string, comment = false) => {
+    setView({ kind: 'session', id, comment })
     window.scrollTo({ top: 0 })
   }
   const openProfile = (id: string) => {
@@ -81,6 +96,7 @@ export default function Group({
         data={data}
         index={index}
         onStartWorkout={onStartWorkout}
+        scrollToComments={view?.comment}
         onBack={() => setView(null)}
         onOpenProfile={openProfile}
       />
@@ -162,7 +178,12 @@ export default function Group({
                     </div>
                     {prCount > 0 && <span className={`${ui.chip} ${ui.chipPr}`}>{prCount} PR</span>}
                   </button>
-                  <Reactions group={group.data} sessionId={session.id} me={me} />
+                  <Reactions
+                    group={group.data}
+                    sessionId={session.id}
+                    me={me}
+                    onComment={() => openSession(session.id, true)}
+                  />
                 </div>
               ))}
             </div>
@@ -215,20 +236,35 @@ export default function Group({
                   </option>
                 ))}
             </select>
-            {exerciseId !== null && (
+            <Segmented options={BOARDS} value={board} onChange={setBoard} />
+            {board === 'improvement' && (
+              <p className={ui.muted}>
+                % better than your own first session on this lift (or since your PR baseline). Everyone starts at 0.
+              </p>
+            )}
+            {exerciseId !== null && unitOf(exerciseId) && (
               <Leaderboard
+                mode={board}
+                unit={unitOf(exerciseId)!}
                 byMember={insights.logs.get(exerciseId)}
                 members={insights.members}
                 colorOf={colorOf}
                 me={me}
+                sinceOf={(memberId) => configFor(memberId, exerciseId)?.prSince}
               />
             )}
           </Section>
 
-          {exerciseId !== null && (
-            <Compare byMember={insights.logs.get(exerciseId)} members={insights.members} colorOf={colorOf} />
+          {exerciseId !== null && unitOf(exerciseId) && (
+            <Compare
+              mode={board}
+              unit={unitOf(exerciseId)!}
+              byMember={insights.logs.get(exerciseId)}
+              members={insights.members}
+              colorOf={colorOf}
+              sinceOf={(memberId) => configFor(memberId, exerciseId)?.prSince}
+            />
           )}
-          <RivalPicker group={group.data} data={data} />
         </>
       )}
     </div>
@@ -238,28 +274,39 @@ export default function Group({
 type ByMember = Map<string, ExerciseLog[]> | undefined
 type Members = ReturnType<typeof buildGroupInsights>['members']
 
-function Leaderboard({
-  byMember,
-  members,
-  colorOf,
-  me,
-}: {
+interface BoardProps {
+  mode: Board
+  unit: Unit
   byMember: ByMember
   members: Members
   colorOf: Map<string, string>
-  me: string
-}) {
+  sinceOf: (memberId: string) => string | null | undefined
+}
+
+const pctLabel = (pct: number) => `${pct > 0 ? '+' : ''}${formatNumber(Math.round(pct * 10) / 10)}%`
+
+function Leaderboard({ mode, unit, byMember, members, colorOf, me, sinceOf }: BoardProps & { me: string }) {
   if (!byMember?.size) return <Empty>Nobody has logged this yet.</Empty>
   const rows = members
     .filter((m) => byMember.has(m.id))
     .map((m) => {
-      const b = bestsOf(byMember.get(m.id)!.filter((l) => !l.excludedReason))
+      const logs = byMember.get(m.id)!.filter((l) => !l.excludedReason)
+      if (mode === 'improvement') {
+        const imp = improvement(unit, logs, sinceOf(m.id))
+        return {
+          m,
+          score: imp?.pct ?? -Infinity,
+          label: imp ? pctLabel(imp.pct) : 'New',
+          meta: imp ? `${plural(imp.sessions, 'session')} since starting` : 'Needs a second session',
+        }
+      }
+      const b = bestsOf(logs)
       const weighted = b.e1rm > 0
       return {
         m,
         score: weighted ? b.e1rm : b.reps,
         label: weighted ? `${formatNumber(Math.round(b.e1rm))} e1RM` : `${formatNumber(b.reps)} reps`,
-        ratio: weighted && m.bodyWeight ? `${(b.e1rm / m.bodyWeight).toFixed(2)}× BW` : '',
+        meta: weighted && m.bodyWeight ? `${(b.e1rm / m.bodyWeight).toFixed(2)}× BW` : '',
       }
     })
     .sort((a, b) => b.score - a.score)
@@ -268,10 +315,10 @@ function Leaderboard({
     <div className={ui.list}>
       {rows.map((r, i) => (
         <div key={r.m.id} className={`${styles.member} ${r.m.id === me ? styles.me : ''}`}>
-          <span className={styles.rankNo}>{i + 1}</span>
+          <span className={styles.rankNo}>{Number.isFinite(r.score) ? i + 1 : '–'}</span>
           <span className={styles.dot} style={{ background: colorOf.get(r.m.id) }} />
           <span className={styles.memberName}>{r.m.name}</span>
-          <span className={styles.memberMeta}>{r.ratio}</span>
+          <span className={styles.memberMeta}>{r.meta}</span>
           <span className={styles.score}>{r.label}</span>
         </div>
       ))}
@@ -279,40 +326,48 @@ function Leaderboard({
   )
 }
 
-function Compare({
-  byMember,
-  members,
-  colorOf,
-}: {
-  byMember: ByMember
-  members: Members
-  colorOf: Map<string, string>
-}) {
+/** Everyone's trendline on one lift: % vs. their own start (default) or their actual best per session. */
+function Compare({ mode, unit, byMember, members, colorOf, sinceOf }: BoardProps) {
   const chart = useMemo(() => {
     if (!byMember || byMember.size < 1) return null
-    const dates = [...new Set([...byMember.values()].flatMap((logs) => logs.map((l) => l.performedOn)))].sort()
-    const series: Series[] = members
+    const perMember = members
       .filter((m) => byMember.has(m.id))
       .map((m) => {
-        const perDay = new Map(byMember.get(m.id)!.map((l) => [l.performedOn, bestsOf([l])]))
-        const weighted = [...perDay.values()].some((b) => b.e1rm > 0)
+        const logs = byMember.get(m.id)!.filter((l) => !l.excludedReason)
+        if (mode === 'improvement') {
+          const imp = improvement(unit, logs, sinceOf(m.id))
+          return { m, points: new Map((imp?.trend ?? []).map((t) => [t.date, t.pct])) }
+        }
+        const weighted = logs.some((l) => bestsOf([l]).e1rm > 0)
         return {
-          label: m.name,
-          color: colorOf.get(m.id)!,
-          data: dates.map((d) => {
-            const b = perDay.get(d)
-            return b ? Math.round((weighted ? b.e1rm : b.reps) * 10) / 10 : null
-          }),
+          m,
+          points: new Map(
+            logs.map((l) => {
+              const b = bestsOf([l])
+              return [l.performedOn, Math.round((weighted ? b.e1rm : b.reps) * 10) / 10]
+            }),
+          ),
         }
       })
+      .filter((x) => x.points.size > 0)
+    const dates = [...new Set(perMember.flatMap((x) => [...x.points.keys()]))].sort()
+    const series: Series[] = perMember.map(({ m, points }) => ({
+      label: m.name,
+      color: colorOf.get(m.id)!,
+      data: dates.map((d) => points.get(d) ?? null),
+    }))
     return { dates, series }
-  }, [byMember, members, colorOf])
+  }, [mode, unit, byMember, members, colorOf, sinceOf])
 
   if (!chart || chart.dates.length < 2) return null
   return (
-    <Section title="Compare progress">
+    <Section title={mode === 'improvement' ? 'Compare progress · % vs. own start' : 'Compare progress'}>
       <div className={`${ui.card} ${styles.chart}`}>
-        <LineChart labels={chart.dates} series={chart.series} formatValue={(n) => formatNumber(n)} />
+        <LineChart
+          labels={chart.dates}
+          series={chart.series}
+          formatValue={mode === 'improvement' ? pctLabel : (n) => formatNumber(n)}
+        />
         <div className={styles.legend}>
           {chart.series.map((s) => (
             <span key={s.label}>

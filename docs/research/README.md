@@ -11,3 +11,5 @@ each fact carries its source. Add a dated section when a topic is revisited, and
 | [social.md](social.md) | Kudos, opt-in comparison |
 | [crews.md](crews.md) | Small-group co-op, visible individual effort |
 | [landmarks-and-recovery.md](landmarks-and-recovery.md) | Landmark step counts, recovery-path sources |
+| [positive-first.md](positive-first.md) | Past-self comparison, kudos + long-press, improvement leaderboards (v3 step 3) |
+| [pwa-fixed-tab-bar.md](pwa-fixed-tab-bar.md) | iOS installed-app viewport bugs behind the floating tab bar |

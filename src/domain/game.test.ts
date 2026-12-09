@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  bossRaid,
-  canUseShield,
-  computeStats,
-  computeXp,
-  ghostBest,
-  formRuns,
-  isWorkingSet,
-  WEEKLY_MUSCLE_CAP,
-} from './game'
+import { bossRaid, canUseShield, computeStats, computeXp, formRuns, isWorkingSet, WEEKLY_MUSCLE_CAP } from './game'
 import { computeStreak } from './streak'
 
 const set = (reps: number | null, weight: number | null, durationSec: number | null = null) => ({
@@ -108,19 +99,7 @@ describe('bossRaid', () => {
   })
 })
 
-describe('rivals, purists and shields', () => {
-  it('finds the rival’s best e1RM before a date', () => {
-    expect(
-      ghostBest(
-        [
-          { performedOn: '2026-11-01', sets: [set(5, 150)] },
-          { performedOn: '2026-12-05', sets: [set(5, 300)] },
-        ],
-        '2026-12-03',
-      ),
-    ).toBe(175)
-  })
-
+describe('purists and shields', () => {
   it('counts pain-free target-hit sessions in a row', () => {
     const logs = new Map([[1, ['01', '03', '05'].map((d) => ({ performedOn: `2026-12-${d}`, hitTarget: true }))]])
     const longest = (pain: string[]) => Math.max(0, ...formRuns(logs, () => new Set(pain)).map((p) => p.value))
@@ -214,7 +193,7 @@ describe('group week', () => {
       '2026-11-30',
       () => 100,
     )
-    expect(awards.map((a) => `${a.id}:${a.memberId}`)).toEqual(['heavy:a', 'volume:a', 'sniper:a', 'early:a', 'grit:b'])
+    expect(awards.map((a) => `${a.id}:${a.memberId}`)).toEqual(['volume:a', 'sniper:a', 'early:a', 'grit:b'])
   })
 
   it('raises the boss tier on squad combo weeks', async () => {
