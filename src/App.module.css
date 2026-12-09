@@ -4,6 +4,12 @@
   padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom));
 }
 
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .shell {
+    min-height: 100vh;
+  }
+}
+
 .header {
   position: sticky;
   top: 0;

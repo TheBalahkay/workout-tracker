@@ -4,8 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import './index.css'
 import App from './App.tsx'
 import { applyTheme, savedTheme } from './ui/constants'
+import { installViewportHeal } from './lib/viewport'
 
 applyTheme(savedTheme())
+installViewportHeal(document.getElementById('root')!)
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },

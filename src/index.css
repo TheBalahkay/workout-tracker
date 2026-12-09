@@ -106,6 +106,16 @@ body,
   min-height: 100%;
 }
 
+/* Installed iOS app: a 100dvh/100% root launches one status bar short and the fixed tab bar floats
+   above the bottom. A 100vh root makes iOS grow the app to the full screen.
+   See docs/research/pwa-fixed-tab-bar.md. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body {
+    height: 100vh;
+  }
+}
+
 body {
   overscroll-behavior-y: none;
 }
